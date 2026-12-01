@@ -10,16 +10,6 @@ import (
 	"time"
 )
 
-const (
-	sellModel      = "meta/muse-spark-1.3-contributor"
-	packageBudget  = 3.0
-	packageRPM     = 60
-	packageTPM     = 100000
-	packagePriceID = 10000
-	poolLimitUSD   = 99.0
-	poolPackages   = 33
-)
-
 // LiteLLMClient memanggil proxy LiteLLM milik user.
 type LiteLLMClient struct {
 	baseURL   string
@@ -35,20 +25,21 @@ func newLiteLLMClient(baseURL, masterKey string) *LiteLLMClient {
 	}
 }
 
-// GenerateKey membuat key jualan: $3 hard cap TANPA budget_duration,
-// khusus model contributor, 60 RPM / 100000 TPM. Sama persis dengan
-// sell_key.py. JANGAN PERNAH dipanggil untuk testing.
-func (c *LiteLLMClient) GenerateKey(ctx context.Context, alias, buyerEmail string) (key, keyID string, err error) {
+// GenerateKey membuat key jualan untuk satu paket: budget = paket.budget_usd
+// hard cap TANPA budget_duration, khusus model paket itu, rpm/tpm dari
+// paket. Sama persis dengan sell_key.py untuk paket contributor.
+// JANGAN PERNAH dipanggil untuk testing.
+func (c *LiteLLMClient) GenerateKey(ctx context.Context, pkg *Package, alias, buyerEmail string) (key, keyID string, err error) {
 	if c.masterKey == "" {
 		return "", "", fmt.Errorf("LITELLM_MASTER_KEY belum diisi")
 	}
 	body, _ := json.Marshal(map[string]any{
 		"key_alias":  alias,
-		"max_budget": packageBudget,
-		"models":     []string{sellModel},
-		"rpm_limit":  packageRPM,
-		"tpm_limit":  packageTPM,
-		"metadata":   map[string]any{"purpose": "jual", "buyer": buyerEmail, "price_idr": packagePriceID},
+		"max_budget": pkg.BudgetUSD,
+		"models":     []string{pkg.Model},
+		"rpm_limit":  pkg.RPMLimit,
+		"tpm_limit":  pkg.TPMLimit,
+		"metadata":   map[string]any{"purpose": "jual", "buyer": buyerEmail, "price_idr": pkg.PriceIDR, "package": pkg.Slug},
 	})
 	req, err := http.NewRequestWithContext(ctx, "POST", c.baseURL+"/key/generate", bytes.NewReader(body))
 	if err != nil {

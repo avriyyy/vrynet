@@ -22,15 +22,47 @@ import (
 // ---------- memStore: implementasi Store in-memory untuk test ----------
 
 type memStore struct {
-	mu     sync.Mutex
-	orders map[string]*Order
-	byPay  map[string]string
-	seq    int64
-	enc    map[string][]byte
+	mu       sync.Mutex
+	orders   map[string]*Order
+	byPay    map[string]string
+	seq      int64
+	enc      map[string][]byte
+	packages map[int64]*Package
+	pkgSeq   int64
 }
 
 func newMemStore() *memStore {
-	return &memStore{orders: map[string]*Order{}, byPay: map[string]string{}, enc: map[string][]byte{}}
+	m := &memStore{orders: map[string]*Order{}, byPay: map[string]string{}, enc: map[string][]byte{}, packages: map[int64]*Package{}}
+	// Seed paket contributor (sama seperti migrasi 002).
+	m.pkgSeq = 1
+	m.packages[1] = &Package{
+		ID: 1, Slug: "muse-spark-1-3-contributor", Name: "Muse Spark 1.3 Contributor",
+		Provider: "Meta", Model: "meta/muse-spark-1.3-contributor",
+		Description: "Model reasoning terbaru dari Meta.", BudgetUSD: 3,
+		PriceIDR: 10000, RPMLimit: 60, TPMLimit: 100000, PoolLimitUSD: 99, Active: true,
+		CreatedAt: time.Now(),
+	}
+	return m
+}
+
+func (m *memStore) pkgSoldLocked(packageID int64) int {
+	n := 0
+	for _, o := range m.orders {
+		if o.PackageID == packageID && o.Status == "paid" {
+			if _, ok := m.enc[o.OrderID]; ok {
+				n++
+			}
+		}
+	}
+	return n
+}
+
+func (m *memStore) refreshPkgLocked(p *Package) {
+	p.Sold = m.pkgSoldLocked(p.ID)
+	p.Remaining = p.PoolTotal() - p.Sold
+	if p.Remaining < 0 {
+		p.Remaining = 0
+	}
 }
 
 func (m *memStore) clone(o *Order) *Order {
@@ -48,6 +80,11 @@ func (m *memStore) CreateOrder(ctx context.Context, o *Order) error {
 	o.ID = m.seq
 	o.Status = "pending"
 	o.CreatedAt = time.Now()
+	if p, ok := m.packages[o.PackageID]; ok {
+		o.PackageSlug = p.Slug
+		o.PackageName = p.Name
+		o.PackageModel = p.Model
+	}
 	m.orders[o.OrderID] = m.clone(o)
 	return nil
 }
@@ -162,18 +199,77 @@ func (m *memStore) GetEncryptedKey(ctx context.Context, orderID string) ([]byte,
 	return enc, nil
 }
 
-func (m *memStore) CountSold(ctx context.Context) (int, error) {
+func (m *memStore) CountSoldByPackage(ctx context.Context, packageID int64) (int, error) {
 	m.mu.Lock()
 	defer m.mu.Unlock()
-	n := 0
-	for _, o := range m.orders {
-		if o.Status == "paid" {
-			if _, ok := m.enc[o.OrderID]; ok {
-				n++
-			}
+	return m.pkgSoldLocked(packageID), nil
+}
+
+func (m *memStore) ListPackages(ctx context.Context, activeOnly bool) ([]*Package, error) {
+	m.mu.Lock()
+	defer m.mu.Unlock()
+	var out []*Package
+	for _, p := range m.packages {
+		if activeOnly && !p.Active {
+			continue
+		}
+		c := *p
+		m.refreshPkgLocked(&c)
+		out = append(out, &c)
+	}
+	return out, nil
+}
+
+func (m *memStore) GetPackage(ctx context.Context, id int64) (*Package, error) {
+	m.mu.Lock()
+	defer m.mu.Unlock()
+	p, ok := m.packages[id]
+	if !ok {
+		return nil, ErrPackageNotFound
+	}
+	c := *p
+	m.refreshPkgLocked(&c)
+	return &c, nil
+}
+
+func (m *memStore) GetPackageBySlug(ctx context.Context, slug string) (*Package, error) {
+	m.mu.Lock()
+	defer m.mu.Unlock()
+	for _, p := range m.packages {
+		if p.Slug == slug {
+			c := *p
+			m.refreshPkgLocked(&c)
+			return &c, nil
 		}
 	}
-	return n, nil
+	return nil, ErrPackageNotFound
+}
+
+func (m *memStore) CreatePackage(ctx context.Context, p *Package) error {
+	m.mu.Lock()
+	defer m.mu.Unlock()
+	for _, q := range m.packages {
+		if q.Slug == p.Slug {
+			return fmt.Errorf("slug sudah dipakai")
+		}
+	}
+	m.pkgSeq++
+	p.ID = m.pkgSeq
+	p.Active = true
+	p.CreatedAt = time.Now()
+	m.packages[p.ID] = p
+	return nil
+}
+
+func (m *memStore) SetPackageActive(ctx context.Context, id int64, active bool) error {
+	m.mu.Lock()
+	defer m.mu.Unlock()
+	p, ok := m.packages[id]
+	if !ok {
+		return ErrPackageNotFound
+	}
+	p.Active = active
+	return nil
 }
 
 func (m *memStore) ListOrders(ctx context.Context, limit int) ([]*Order, error) {
@@ -466,7 +562,7 @@ func TestHomeRenders(t *testing.T) {
 		t.Fatalf("home status %d", rec.Code)
 	}
 	body := rec.Body.String()
-	for _, want := range []string{"Vrynet", "Rp10.000", "Muse Spark", "SANDBOX"} {
+	for _, want := range []string{"Vrynet", "Models", "Muse Spark", "SANDBOX", "Rp10.000", "Meta"} {
 		if !strings.Contains(body, want) {
 			t.Fatalf("home tidak mengandung %q", want)
 		}
@@ -476,7 +572,7 @@ func TestHomeRenders(t *testing.T) {
 func TestBuyPaymentsDisabled(t *testing.T) {
 	app, _ := testApp(t, "sandbox")
 	app.cfg.SumoPodAPIKey = "PASTE_SANDBOX_KEY_DI_SINI"
-	form := url.Values{"email": {"budi@example.com"}}
+	form := url.Values{"email": {"budi@example.com"}, "package": {"muse-spark-1-3-contributor"}}
 	req := httptest.NewRequest("POST", "/beli", strings.NewReader(form.Encode()))
 	req.Header.Set("Content-Type", "application/x-www-form-urlencoded")
 	rec := httptest.NewRecorder()
@@ -486,6 +582,21 @@ func TestBuyPaymentsDisabled(t *testing.T) {
 	}
 	if !strings.Contains(rec.Body.String(), "Pembayaran belum aktif") {
 		t.Fatal("harus tampil pesan pembayaran belum aktif")
+	}
+}
+
+func TestBuyUnknownPackage(t *testing.T) {
+	app, _ := testApp(t, "sandbox")
+	form := url.Values{"email": {"budi@example.com"}, "package": {"tidak-ada"}}
+	req := httptest.NewRequest("POST", "/beli", strings.NewReader(form.Encode()))
+	req.Header.Set("Content-Type", "application/x-www-form-urlencoded")
+	rec := httptest.NewRecorder()
+	buildRouter(app).ServeHTTP(rec, req)
+	if rec.Code != 200 {
+		t.Fatalf("status %d", rec.Code)
+	}
+	if !strings.Contains(rec.Body.String(), "Paket tidak ditemukan") {
+		t.Fatal("paket tidak dikenal harus ditolak")
 	}
 }
 
@@ -500,7 +611,7 @@ func TestBuyFlowSandbox(t *testing.T) {
 	app.litellm = newLiteLLMClient(ll.URL, "sk-test-master")
 
 	// 1. Beli -> redirect ke payment link.
-	form := url.Values{"email": {"budi@example.com"}}
+	form := url.Values{"email": {"budi@example.com"}, "package": {"muse-spark-1-3-contributor"}}
 	req := httptest.NewRequest("POST", "/beli", strings.NewReader(form.Encode()))
 	req.Header.Set("Content-Type", "application/x-www-form-urlencoded")
 	rec := httptest.NewRecorder()
@@ -522,6 +633,9 @@ func TestBuyFlowSandbox(t *testing.T) {
 		t.Fatalf("harus ada 1 order, ada %d", len(orders))
 	}
 	orderID := orders[0].OrderID
+	if orders[0].PackageID != 1 || orders[0].PackageName != "Muse Spark 1.3 Contributor" {
+		t.Fatalf("order harus tercatat paket contributor, dapat %+v", orders[0])
+	}
 
 	// 2. Webhook sandbox payment.completed (signature benar).
 	rec = doWebhook(t, buildRouter(app), app.cfg.WebhookSecret, "payment.completed", orderID, "pay-123")
@@ -538,7 +652,7 @@ func TestBuyFlowSandbox(t *testing.T) {
 	if !strings.HasPrefix(o.TestKey, "sk-test-") {
 		t.Fatalf("test key harus sk-test-, dapat %q", o.TestKey)
 	}
-	sold, _ := store.CountSold(context.Background())
+	sold, _ := store.CountSoldByPackage(context.Background(), 1)
 	if sold != 0 {
 		t.Fatalf("order sandbox tidak boleh masuk hitungan pool, sold=%d", sold)
 	}
@@ -588,7 +702,7 @@ func TestWebhookLiveMintsOnce(t *testing.T) {
 
 	// Buat order langsung via store (simulasi sudah beli).
 	orderID := "VRY-20261201-TEST"
-	_ = store.CreateOrder(context.Background(), &Order{OrderID: orderID, Email: "ani@example.com", AmountIDR: 10000})
+	_ = store.CreateOrder(context.Background(), &Order{OrderID: orderID, Email: "ani@example.com", AmountIDR: 10000, PackageID: 1})
 
 	rec := doWebhook(t, buildRouter(app), app.cfg.WebhookSecret, "payment.completed", orderID, "pay-123")
 	if rec.Code != 200 {
@@ -601,7 +715,7 @@ func TestWebhookLiveMintsOnce(t *testing.T) {
 	if o.Status != "paid" || !o.HasKey {
 		t.Fatalf("order harus paid + key, status=%q hasKey=%v", o.Status, o.HasKey)
 	}
-	sold, _ := store.CountSold(context.Background())
+	sold, _ := store.CountSoldByPackage(context.Background(), 1)
 	if sold != 1 {
 		t.Fatalf("pool harus 1, dapat %d", sold)
 	}
@@ -655,7 +769,7 @@ func TestCheckKey(t *testing.T) {
 
 func TestAdminFlow(t *testing.T) {
 	app, store := testApp(t, "live")
-	_ = store.CreateOrder(context.Background(), &Order{OrderID: "VRY-20261201-ADM1", Email: "cici@example.com", AmountIDR: 10000})
+	_ = store.CreateOrder(context.Background(), &Order{OrderID: "VRY-20261201-ADM1", Email: "cici@example.com", AmountIDR: 10000, PackageID: 1})
 	// Tandai paid + simpan key terenkripsi.
 	_, _, _ = store.MarkPaid(context.Background(), "VRY-20261201-ADM1", "pay-9")
 	enc, _ := encryptKey(testEncKey(t), []byte("sk-live-test-key-abc123"))
@@ -695,13 +809,16 @@ func TestAdminFlow(t *testing.T) {
 	}
 	cookieVal := strings.Split(strings.Split(cookie, ";")[0], "=")[1]
 
-	// Dashboard menampilkan order.
+	// Dashboard menampilkan order + paket.
 	req = httptest.NewRequest("GET", "/admin", nil)
 	req.AddCookie(&http.Cookie{Name: "vrynet_admin", Value: cookieVal})
 	rec = httptest.NewRecorder()
 	router.ServeHTTP(rec, req)
 	if !strings.Contains(rec.Body.String(), "VRY-20261201-ADM1") {
 		t.Fatal("dashboard harus menampilkan order")
+	}
+	if !strings.Contains(rec.Body.String(), "Muse Spark 1.3 Contributor") {
+		t.Fatal("dashboard harus menampilkan nama paket")
 	}
 	if strings.Contains(rec.Body.String(), "sk-live-test-key-abc123") {
 		t.Fatal("dashboard tidak boleh menampilkan key di tabel")
@@ -716,5 +833,111 @@ func TestAdminFlow(t *testing.T) {
 	_ = json.Unmarshal(rec.Body.Bytes(), &out)
 	if out["ok"] != true || out["key"] != "sk-live-test-key-abc123" {
 		t.Fatalf("admin lihat key harus mengembalikan key, dapat %v", out)
+	}
+}
+
+func adminCookie(t *testing.T, router http.Handler) string {
+	t.Helper()
+	form := url.Values{"password": {"admin-secret"}}
+	req := httptest.NewRequest("POST", "/admin/login", strings.NewReader(form.Encode()))
+	req.Header.Set("Content-Type", "application/x-www-form-urlencoded")
+	rec := httptest.NewRecorder()
+	router.ServeHTTP(rec, req)
+	if rec.Code != 303 {
+		t.Fatalf("login admin harus 303, dapat %d", rec.Code)
+	}
+	cookie := rec.Header().Get("Set-Cookie")
+	return strings.Split(strings.Split(cookie, ";")[0], "=")[1]
+}
+
+func TestAdminPackageCreateToggle(t *testing.T) {
+	app, store := testApp(t, "sandbox")
+	router := buildRouter(app)
+	cookie := adminCookie(t, router)
+	withCookie := func(req *http.Request) {
+		req.AddCookie(&http.Cookie{Name: "vrynet_admin", Value: cookie})
+	}
+
+	// Buat paket baru.
+	form := url.Values{
+		"slug": {"llama-4-maverick"}, "name": {"Llama 4 Maverick"}, "provider": {"Meta"},
+		"model": {"meta/llama-4-maverick"}, "description": {"Model test."},
+		"budget_usd": {"5"}, "price_idr": {"15000"}, "rpm_limit": {"60"},
+		"tpm_limit": {"100000"}, "pool_limit_usd": {"50"},
+	}
+	req := httptest.NewRequest("POST", "/admin/packages", strings.NewReader(form.Encode()))
+	req.Header.Set("Content-Type", "application/x-www-form-urlencoded")
+	withCookie(req)
+	rec := httptest.NewRecorder()
+	router.ServeHTTP(rec, req)
+	if rec.Code != 303 {
+		t.Fatalf("tambah paket harus redirect 303, dapat %d: %s", rec.Code, truncate(rec.Body.String(), 200))
+	}
+	pkgs, _ := store.ListPackages(context.Background(), false)
+	if len(pkgs) != 2 {
+		t.Fatalf("harus ada 2 paket, ada %d", len(pkgs))
+	}
+	var baru *Package
+	for _, p := range pkgs {
+		if p.Slug == "llama-4-maverick" {
+			baru = p
+		}
+	}
+	if baru == nil || !baru.Active || baru.BudgetUSD != 5 || baru.PriceIDR != 15000 {
+		t.Fatalf("paket baru salah: %+v", baru)
+	}
+
+	// Paket baru tampil di katalog home.
+	req = httptest.NewRequest("GET", "/", nil)
+	rec = httptest.NewRecorder()
+	router.ServeHTTP(rec, req)
+	if !strings.Contains(rec.Body.String(), "Llama 4 Maverick") || !strings.Contains(rec.Body.String(), "Rp15.000") {
+		t.Fatal("katalog home harus menampilkan paket baru")
+	}
+
+	// Slug duplikat ditolak.
+	req = httptest.NewRequest("POST", "/admin/packages", strings.NewReader(form.Encode()))
+	req.Header.Set("Content-Type", "application/x-www-form-urlencoded")
+	withCookie(req)
+	rec = httptest.NewRecorder()
+	router.ServeHTTP(rec, req)
+	if rec.Code != 303 {
+		t.Fatalf("slug duplikat harus redirect 303 ke /admin?err=..., dapat %d", rec.Code)
+	}
+	if !strings.Contains(rec.Header().Get("Location"), "err=") {
+		t.Fatalf("slug duplikat harus redirect dengan err, dapat %q", rec.Header().Get("Location"))
+	}
+
+	// Nonaktifkan -> hilang dari katalog, tetap ada di admin.
+	req = httptest.NewRequest("POST", fmt.Sprintf("/admin/packages/%d/toggle", baru.ID), nil)
+	withCookie(req)
+	rec = httptest.NewRecorder()
+	router.ServeHTTP(rec, req)
+	var out map[string]any
+	_ = json.Unmarshal(rec.Body.Bytes(), &out)
+	if out["ok"] != true || out["active"] != false {
+		t.Fatalf("toggle harus ok=false->active=false, dapat %v", out)
+	}
+	req = httptest.NewRequest("GET", "/", nil)
+	rec = httptest.NewRecorder()
+	router.ServeHTTP(rec, req)
+	if strings.Contains(rec.Body.String(), "Llama 4 Maverick") {
+		t.Fatal("paket nonaktif tidak boleh tampil di katalog")
+	}
+	req = httptest.NewRequest("GET", "/admin", nil)
+	withCookie(req)
+	rec = httptest.NewRecorder()
+	router.ServeHTTP(rec, req)
+	if !strings.Contains(rec.Body.String(), "Llama 4 Maverick") {
+		t.Fatal("paket nonaktif harus tetap tampil di admin")
+	}
+	// Beli paket nonaktif ditolak.
+	form2 := url.Values{"email": {"budi@example.com"}, "package": {"llama-4-maverick"}}
+	req = httptest.NewRequest("POST", "/beli", strings.NewReader(form2.Encode()))
+	req.Header.Set("Content-Type", "application/x-www-form-urlencoded")
+	rec = httptest.NewRecorder()
+	router.ServeHTTP(rec, req)
+	if !strings.Contains(rec.Body.String(), "Paket tidak ditemukan") {
+		t.Fatal("beli paket nonaktif harus ditolak")
 	}
 }

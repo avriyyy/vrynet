@@ -54,8 +54,8 @@ func (a *App) newOrderID() string {
 }
 
 // mintRealKey membuat key LiteLLM ASLI untuk order yang sudah paid (live).
-// Dijaga mutex proses (satu replica) + cek pool, supaya pool $99 tidak tembus.
-// TIDAK PERNAH dipanggil dari jalur sandbox.
+// Dijaga mutex proses (satu replica) + cek pool PER PAKET, supaya pool
+// paket tidak tembus. TIDAK PERNAH dipanggil dari jalur sandbox.
 func (a *App) mintRealKey(ctx context.Context, orderID string) error {
 	a.mintMu.Lock()
 	defer a.mintMu.Unlock()
@@ -69,15 +69,22 @@ func (a *App) mintRealKey(ctx context.Context, orderID string) error {
 	if o.HasKey {
 		return nil // sudah dimint sebelumnya
 	}
-	sold, err := a.store.CountSold(ctx)
+	if o.PackageID == 0 {
+		return fmt.Errorf("order %s tidak punya paket", orderID)
+	}
+	pkg, err := a.store.GetPackage(ctx, o.PackageID)
 	if err != nil {
 		return err
 	}
-	if sold+1 > poolPackages {
-		return fmt.Errorf("pool habis: sudah terjual %d/%d paket", sold, poolPackages)
+	sold, err := a.store.CountSoldByPackage(ctx, pkg.ID)
+	if err != nil {
+		return err
+	}
+	if sold+1 > pkg.PoolTotal() {
+		return fmt.Errorf("pool habis: paket %s sudah terjual %d/%d", pkg.Name, sold, pkg.PoolTotal())
 	}
 	alias := "vrynet-" + o.OrderID
-	key, keyID, err := a.litellm.GenerateKey(ctx, alias, o.Email)
+	key, keyID, err := a.litellm.GenerateKey(ctx, pkg, alias, o.Email)
 	if err != nil {
 		return fmt.Errorf("gagal mint key LiteLLM: %w", err)
 	}
@@ -88,7 +95,7 @@ func (a *App) mintRealKey(ctx context.Context, orderID string) error {
 	if err := a.store.StoreKey(ctx, o.OrderID, alias, keyID, enc); err != nil {
 		return err
 	}
-	log.Printf("key LiteLLM dimint untuk %s (alias %s)", o.OrderID, alias)
+	log.Printf("key LiteLLM dimint untuk %s (paket %s, alias %s)", o.OrderID, pkg.Slug, alias)
 	return nil
 }
 
@@ -133,11 +140,6 @@ func (a *App) renderPage(w http.ResponseWriter, page string, data map[string]any
 	data["PaymentsEnabled"] = a.cfg.PaymentsEnabled()
 	data["BaseURL"] = a.cfg.BaseURL
 	data["LiteLLMURL"] = a.cfg.LiteLLMBaseURL
-	data["Model"] = sellModel
-	data["PriceIDR"] = packagePriceID
-	data["PackageUSD"] = packageBudget
-	data["PoolTotal"] = poolPackages
-	data["PoolLimitUSD"] = poolLimitUSD
 	w.Header().Set("Content-Type", "text/html; charset=utf-8")
 	if err := tmpl.ExecuteTemplate(w, "layout", data); err != nil {
 		log.Printf("render %s gagal: %v", page, err)
@@ -145,16 +147,9 @@ func (a *App) renderPage(w http.ResponseWriter, page string, data map[string]any
 	}
 }
 
-func (a *App) stock(ctx context.Context) (sold, remaining int, err error) {
-	sold, err = a.store.CountSold(ctx)
-	if err != nil {
-		return 0, 0, err
-	}
-	remaining = poolPackages - sold
-	if remaining < 0 {
-		remaining = 0
-	}
-	return sold, remaining, nil
+// activePackages: paket aktif beserta hitungan terjual/sisa per paket.
+func (a *App) activePackages(ctx context.Context) ([]*Package, error) {
+	return a.store.ListPackages(ctx, true)
 }
 
 func main() {
@@ -289,6 +284,8 @@ func buildRouter(app *App) http.Handler {
 	r.Post("/admin/logout", app.handleAdminLogout)
 	r.Post("/admin/orders/{id}/key", app.handleAdminKey)
 	r.Post("/admin/orders/{id}/mint", app.handleAdminMint)
+	r.Post("/admin/packages", app.handleAdminCreatePackage)
+	r.Post("/admin/packages/{id}/toggle", app.handleAdminTogglePackage)
 
 	return r
 }

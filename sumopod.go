@@ -92,19 +92,20 @@ func unwrapPayment(raw map[string]any) map[string]any {
 	return raw
 }
 
-// CreatePayment membuat pembayaran QRIS Rp10.000.
-func (c *SumoPodClient) CreatePayment(ctx context.Context, orderID, successURL, cancelURL string) (*Payment, error) {
+// CreatePayment membuat pembayaran QRIS untuk satu paket.
+// amount dan description diambil dari paket yang dibeli.
+func (c *SumoPodClient) CreatePayment(ctx context.Context, orderID string, amount int, description, successURL, cancelURL string) (*Payment, error) {
 	if c.apiKey == "" {
 		return nil, fmt.Errorf("SUMOPOD_API_KEY belum diisi")
 	}
 	payload, _ := json.Marshal(createPaymentRequest{
 		OrderID:       orderID,
-		Amount:        packagePriceID,
+		Amount:        amount,
 		Currency:      "IDR",
 		PaymentMethod: "QRIS",
 		SuccessURL:    successURL,
 		CancelURL:     cancelURL,
-		Description:   "Vrynet - Kredit Muse Spark 1.3 Contributor $3",
+		Description:   description,
 	})
 	req, err := http.NewRequestWithContext(ctx, "POST", c.baseURL+"/api/v1/payments", bytes.NewReader(payload))
 	if err != nil {

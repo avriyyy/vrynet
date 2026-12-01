@@ -12,22 +12,24 @@ import (
 	"github.com/go-chi/chi/v5"
 )
 
-// handleHome: landing page dengan stok live.
+// handleHome: katalog model (daftar paket aktif).
 func (a *App) handleHome(w http.ResponseWriter, r *http.Request) {
-	sold, remaining, err := a.stock(r.Context())
+	pkgs, err := a.activePackages(r.Context())
 	data := map[string]any{
-		"Title":     "Vrynet - Kredit AI Muse Spark",
-		"Error":     r.URL.Query().Get("err"),
-		"Sold":      sold,
-		"Remaining": remaining,
+		"Title":    "Vrynet - Kredit AI",
+		"Error":    r.URL.Query().Get("err"),
+		"Packages": pkgs,
 	}
 	if err != nil {
 		data["StockUnknown"] = true
 	}
+	if len(pkgs) > 0 {
+		data["Example"] = pkgs[0]
+	}
 	a.renderPage(w, "home", data)
 }
 
-// handleBuy: buat order lalu arahkan ke halaman bayar SumoPod.
+// handleBuy: buat order untuk paket yang dipilih lalu arahkan ke halaman bayar SumoPod.
 func (a *App) handleBuy(w http.ResponseWriter, r *http.Request) {
 	if err := r.ParseForm(); err != nil {
 		a.renderPage(w, "error", map[string]any{
@@ -36,44 +38,48 @@ func (a *App) handleBuy(w http.ResponseWriter, r *http.Request) {
 		return
 	}
 	email := strings.TrimSpace(strings.ToLower(r.FormValue("email")))
+	slug := strings.TrimSpace(r.FormValue("package"))
+	homeErr := func(msg string) {
+		pkgs, _ := a.activePackages(r.Context())
+		data := map[string]any{
+			"Title": "Vrynet - Kredit AI", "Error": msg, "Email": email, "Packages": pkgs,
+		}
+		if len(pkgs) > 0 {
+			data["Example"] = pkgs[0]
+		}
+		a.renderPage(w, "home", data)
+	}
 	if !validEmail(email) {
-		a.renderPage(w, "home", map[string]any{
-			"Title": "Vrynet - Kredit AI Muse Spark",
-			"Error": "Masukkan alamat email yang valid.",
-			"Email": email,
-		})
+		homeErr("Masukkan alamat email yang valid.")
+		return
+	}
+	pkg, err := a.store.GetPackageBySlug(r.Context(), slug)
+	if err != nil || pkg == nil || !pkg.Active {
+		homeErr("Paket tidak ditemukan atau sudah tidak aktif.")
 		return
 	}
 	// Guard: pembayaran belum aktif (API key kosong / masih placeholder).
 	if !a.cfg.PaymentsEnabled() {
-		a.renderPage(w, "home", map[string]any{
-			"Title": "Vrynet - Kredit AI Muse Spark",
-			"Error": "Pembayaran belum aktif. Coba lagi nanti.",
-			"Email": email,
-		})
+		homeErr("Pembayaran belum aktif. Coba lagi nanti.")
 		return
 	}
 	ctx := r.Context()
-	// Mode live: stok pool membatasi. Mode sandbox: order test tidak makan pool.
+	// Mode live: stok pool membatasi per paket. Mode sandbox: order test tidak makan pool.
 	if a.cfg.IsLive() {
-		sold, _, err := a.stock(ctx)
+		sold, err := a.store.CountSoldByPackage(ctx, pkg.ID)
 		if err != nil {
 			a.renderPage(w, "error", map[string]any{
 				"Title": "Gagal", "Message": "Tidak bisa memeriksa stok. Coba lagi sebentar lagi.",
 			})
 			return
 		}
-		if sold >= poolPackages {
-			a.renderPage(w, "home", map[string]any{
-				"Title": "Vrynet - Kredit AI Muse Spark",
-				"Error": "Maaf, stok paket sudah habis.",
-				"Email": email,
-			})
+		if sold >= pkg.PoolTotal() {
+			homeErr("Maaf, stok paket " + pkg.Name + " sudah habis.")
 			return
 		}
 	}
 	orderID := a.newOrderID()
-	o := &Order{OrderID: orderID, Email: email, AmountIDR: packagePriceID}
+	o := &Order{OrderID: orderID, Email: email, AmountIDR: pkg.PriceIDR, PackageID: pkg.ID}
 	if err := a.store.CreateOrder(ctx, o); err != nil {
 		// Kemungkinan kecil tabrakan order_id: coba sekali lagi.
 		orderID = a.newOrderID()
@@ -88,7 +94,8 @@ func (a *App) handleBuy(w http.ResponseWriter, r *http.Request) {
 	}
 	successURL := a.cfg.BaseURL + "/sukses?order=" + orderID
 	cancelURL := a.cfg.BaseURL + "/batal?order=" + orderID
-	p, err := a.sumopod.CreatePayment(ctx, orderID, successURL, cancelURL)
+	desc := fmt.Sprintf("Vrynet - %s $%g", pkg.Name, pkg.BudgetUSD)
+	p, err := a.sumopod.CreatePayment(ctx, orderID, pkg.PriceIDR, desc, successURL, cancelURL)
 	if err != nil {
 		_ = a.store.MarkFailed(ctx, orderID)
 		log.Printf("create payment %s gagal: %v", orderID, err)
@@ -111,6 +118,7 @@ func (a *App) handleBuy(w http.ResponseWriter, r *http.Request) {
 		"PaymentCode": p.PaymentCode,
 		"QRCodeURL":   p.QRCodeURL,
 		"Email":       email,
+		"AmountIDR":   pkg.PriceIDR,
 	})
 }
 
@@ -219,6 +227,11 @@ func (a *App) handleSuccess(w http.ResponseWriter, r *http.Request) {
 		"NeedEmail":  view.NeedEmail,
 		"EmailError": view.EmailError,
 	}
+	if o.PackageID != 0 {
+		if pkg, err := a.store.GetPackage(r.Context(), o.PackageID); err == nil {
+			data["Package"] = pkg
+		}
+	}
 	a.renderPage(w, "success", data)
 }
 
@@ -231,11 +244,14 @@ func (a *App) handleOrderAPI(w http.ResponseWriter, r *http.Request) {
 		return
 	}
 	writeJSON(w, http.StatusOK, map[string]any{
-		"ok":       true,
-		"order_id": o.OrderID,
-		"status":   o.Status,
-		"test":     o.Status == "test_paid",
-		"has_key":  o.HasKey || o.TestKey != "",
+		"ok":            true,
+		"order_id":      o.OrderID,
+		"status":        o.Status,
+		"test":          o.Status == "test_paid",
+		"has_key":       o.HasKey || o.TestKey != "",
+		"package_slug":  o.PackageSlug,
+		"package_name":  o.PackageName,
+		"package_model": o.PackageModel,
 	})
 }
 

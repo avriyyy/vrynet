@@ -1,31 +1,43 @@
-# Vrynet — Jual Kredit AI Muse Spark
+# Vrynet — Toko Kredit AI
 
-Website jualan kredit API **Meta Muse Spark 1.3 (Contributor)** lewat LiteLLM proxy.
-Satu paket: **Rp10.000 = $3 kredit**. Pool jualan max **$99 (33 paket)**.
+Website jualan kredit API AI lewat LiteLLM proxy. Satu endpoint
+OpenAI-compatible, banyak model — tiap model dijual sebagai **paket**
+(Rp sekali bayar = $ budget, hard cap, tanpa reset).
 
-- Model yang dijual HANYA `meta/muse-spark-1.3-contributor`.
-- Key: `max_budget` $3 hard cap (tanpa reset), 60 RPM / 100.000 TPM.
+- Paket aktif saat ini: `meta/muse-spark-1.3-contributor` — Rp10.000 = $3,
+  60 RPM / 100.000 TPM, pool max $99 (33 paket).
+- Model baru tinggal ditambah lewat `/admin` (form tambah paket) — tanpa ubah kode.
 - Pembayaran: SumoPod Managed Payment (QRIS).
 - Stack: Go (Chi + pgx), html/template server-side, TailwindCSS via CDN.
+- Desain: katalog model ala OpenRouter — dark, rapi, developer-focused.
 
 ## Cara kerja
 
-1. Pembeli isi email di `/` → order `VRY-YYYYMMDD-XXXX` dibuat.
+1. Pembeli pilih model di katalog `/` → isi email → order `VRY-YYYYMMDD-XXXX`
+   dibuat untuk paket itu.
 2. Redirect ke halaman bayar QRIS SumoPod.
 3. Webhook `POST /api/webhooks/sumopod` (`payment.completed`, verifikasi
    Svix HMAC / static token) menandai order lunas.
-4. **Mode live**: key LiteLLM asli dimint (cek pool dulu), disimpan
-   terenkripsi AES-GCM, tampil di `/sukses?order=...`.
+4. **Mode live**: key LiteLLM asli dimint sesuai paket (cek pool per paket
+   dulu), disimpan terenkripsi AES-GCM, tampil di `/sukses?order=...`.
 5. **Mode sandbox**: order ditandai `test_paid`, tampil key contoh
    `sk-test-...` berlabel TEST. Key asli TIDAK PERNAH dibuat di sandbox.
 
 ## Halaman
 
-- `/` — landing + beli + stok live + cara pakai + FAQ
+- `/` — katalog model + detail per model (endpoint, harga, contoh kode, beli) + cara pakai + FAQ
 - `/sukses?order=...` — key setelah bayar (tampil 24 jam, tampil ulang pakai email)
 - `/cek` — cek sisa budget key via LiteLLM `/key/info`
-- `/admin` — login password, ringkasan pool, tabel order, lihat key, mint ulang
+- `/admin` — login password, manajemen paket (tambah / aktif-nonaktifkan), ringkasan pool, tabel order, lihat key, mint ulang
 - `/healthz`, `/readyz`
+
+## Database
+
+- `packages` — paket kredit (slug, nama, provider, model, deskripsi,
+  budget_usd, price_idr, rpm_limit, tpm_limit, pool_limit_usd, active).
+  Migrasi `002_packages.sql` men-seed paket contributor.
+- `orders` — order pembelian, `package_id` menunjuk paket yang dibeli.
+  Pool dihitung per paket: terjual = order `paid` + key asli terbit.
 
 ## Environment
 

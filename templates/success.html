@@ -72,10 +72,16 @@
         <p class="text-zinc-500 text-xs">Endpoint</p>
         <code class="font-mono text-xs text-zinc-200 break-all">{{.LiteLLMURL}}/v1</code>
       </div>
+      {{if .Package}}
+      <div class="rounded-xl border border-zinc-800 bg-zinc-950 px-4 py-3">
+        <p class="text-zinc-500 text-xs">Paket</p>
+        <p class="font-medium text-zinc-100">{{.Package.Name}} &middot; {{formatIDR .Package.PriceIDR}} = ${{printf "%g" .Package.BudgetUSD}} kredit</p>
+      </div>
       <div class="rounded-xl border border-zinc-800 bg-zinc-950 px-4 py-3">
         <p class="text-zinc-500 text-xs">Model</p>
-        <code class="font-mono text-xs text-zinc-200 break-all">{{.Model}}</code>
+        <code class="font-mono text-xs text-zinc-200 break-all">{{.Package.Model}}</code>
       </div>
+      {{end}}
     </div>
 
     <div class="mt-6">
@@ -87,12 +93,12 @@
   -H "Authorization: Bearer {{.Key}}" \
   -H "Content-Type: application/json" \
   -d '{
-    "model": "{{.Model}}",
+    "model": "{{if .Package}}{{.Package.Model}}{{end}}",
     "messages": [{"role": "user",
       "content": "Halo"}],
     "max_tokens": 1000
   }'</pre>
-      <p class="mt-3 text-xs text-zinc-500">Tips: pakai max_tokens besar (1000+). Muse Spark adalah model reasoning; token penalaran ikut memakan jatah max_tokens.</p>
+      <p class="mt-3 text-xs text-zinc-500">Tips: pakai max_tokens besar (1000+). Model reasoning memakai token penalaran yang ikut memakan jatah max_tokens.</p>
     </div>
     {{else if .NeedEmail}}
     <div class="mt-6 rounded-xl border border-zinc-800 bg-zinc-950 p-5">
