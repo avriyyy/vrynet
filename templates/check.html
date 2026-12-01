@@ -1,0 +1,69 @@
+{{define "content"}}
+<div class="max-w-xl mx-auto px-4 sm:px-6 py-14">
+  <h1 class="text-3xl font-extrabold tracking-tight">Cek Key</h1>
+  <p class="mt-2 text-sm text-zinc-400">Tempel API key Vrynet kamu untuk melihat sisa budget dan model yang diizinkan.</p>
+
+  <div class="mt-8 rounded-2xl border border-zinc-800 bg-zinc-900/60 p-6">
+    <label for="key-input" class="block text-sm font-medium text-zinc-300 mb-1.5">API key</label>
+    <div class="flex gap-2">
+      <input id="key-input" type="password" autocomplete="off" placeholder="sk-..."
+        class="flex-1 min-w-0 rounded-lg border border-zinc-700 bg-zinc-950 px-3.5 py-2.5 text-sm font-mono outline-none focus:border-zinc-400">
+      <button onclick="toggleShow()" class="shrink-0 rounded-lg border border-zinc-700 px-3 text-sm hover:bg-zinc-800">Lihat</button>
+    </div>
+    <button onclick="checkKey()" class="mt-4 w-full rounded-lg bg-white text-zinc-950 font-semibold text-sm px-4 py-3 hover:bg-zinc-200">Cek sisa budget</button>
+    <div id="result" class="mt-5 hidden"></div>
+  </div>
+
+  <p class="mt-4 text-xs text-zinc-500">Key hanya dikirim ke LiteLLM untuk pengecekan dan tidak disimpan di server ini.</p>
+</div>
+<script>
+function toggleShow() {
+  var el = document.getElementById("key-input");
+  el.type = el.type === "password" ? "text" : "password";
+}
+function fmtUSD(n) {
+  return "$" + Number(n).toFixed(2);
+}
+function checkKey() {
+  var key = document.getElementById("key-input").value.trim();
+  var box = document.getElementById("result");
+  if (!key) {
+    box.classList.remove("hidden");
+    box.innerHTML = '<div class="rounded-lg border border-red-400/30 bg-red-400/10 px-4 py-3 text-sm text-red-300">Tempel dulu API key-nya.</div>';
+    return;
+  }
+  box.classList.remove("hidden");
+  box.innerHTML = '<p class="text-sm text-zinc-400">Mengecek...</p>';
+  fetch("/api/keyinfo", {
+    method: "POST",
+    headers: { "Content-Type": "application/json" },
+    body: JSON.stringify({ key: key })
+  })
+    .then(function (r) { return r.json(); })
+    .then(function (d) {
+      if (!d.ok) {
+        box.innerHTML = '<div class="rounded-lg border border-red-400/30 bg-red-400/10 px-4 py-3 text-sm text-red-300">' + esc(d.error || "Gagal mengecek key.") + '</div>';
+        return;
+      }
+      var pct = d.max_budget > 0 ? Math.max(0, Math.min(100, (d.remaining / d.max_budget) * 100)) : 0;
+      var models = (d.models || []).map(function (m) { return "<code class='font-mono text-xs bg-zinc-950 border border-zinc-800 rounded px-1.5 py-0.5'>" + esc(m) + "</code>"; }).join(" ");
+      box.innerHTML =
+        '<div class="rounded-xl border border-zinc-800 bg-zinc-950 p-4 space-y-3 text-sm">' +
+        (d.alias ? '<p><span class="text-zinc-500">Alias:</span> <span class="font-medium">' + esc(d.alias) + '</span></p>' : '') +
+        '<p><span class="text-zinc-500">Sisa budget:</span> <span class="font-semibold text-emerald-400">' + fmtUSD(d.remaining) + '</span> <span class="text-zinc-500">dari ' + fmtUSD(d.max_budget) + ' (terpakai ' + fmtUSD(d.spend) + ')</span></p>' +
+        '<div class="h-2 rounded-full bg-zinc-800 overflow-hidden"><div class="h-full bg-emerald-400" style="width:' + pct + '%"></div></div>' +
+        '<p><span class="text-zinc-500">Model diizinkan:</span><br>' + (models || '<span class="text-zinc-500">-</span>') + '</p>' +
+        (d.expires ? '<p><span class="text-zinc-500">Kadaluarsa:</span> ' + esc(d.expires) + '</p>' : '') +
+        '</div>';
+    })
+    .catch(function () {
+      box.innerHTML = '<div class="rounded-lg border border-red-400/30 bg-red-400/10 px-4 py-3 text-sm text-red-300">Tidak bisa menghubungi server. Coba lagi.</div>';
+    });
+}
+function esc(s) {
+  return String(s).replace(/[&<>"']/g, function (c) {
+    return { "&": "&amp;", "<": "&lt;", ">": "&gt;", '"': "&quot;", "'": "&#39;" }[c];
+  });
+}
+</script>
+{{end}}

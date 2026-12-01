@@ -1,0 +1,129 @@
+{{define "content"}}
+<div class="max-w-5xl mx-auto px-4 sm:px-6 py-10">
+  <div class="flex flex-wrap items-center justify-between gap-3">
+    <div>
+      <h1 class="text-3xl font-extrabold tracking-tight">Admin Vrynet</h1>
+      <p class="mt-1 text-sm text-zinc-400">
+        Mode: {{if .IsLive}}<span class="font-semibold text-emerald-400">LIVE</span>{{else}}<span class="font-semibold text-amber-300">SANDBOX</span>{{end}}
+        &middot; Pembayaran: {{if .PaymentsEnabled}}<span class="text-emerald-400">aktif</span>{{else}}<span class="text-amber-300">belum aktif (API key belum diisi)</span>{{end}}
+      </p>
+    </div>
+    <form method="POST" action="/admin/logout">
+      <button class="rounded-lg border border-zinc-700 px-4 py-2 text-sm hover:bg-zinc-800">Keluar</button>
+    </form>
+  </div>
+
+  <div class="mt-8 grid grid-cols-2 md:grid-cols-4 gap-4">
+    <div class="rounded-2xl border border-zinc-800 bg-zinc-900/60 p-5">
+      <p class="text-xs text-zinc-500">Paket terjual</p>
+      <p class="mt-1 text-2xl font-extrabold">{{if .StockUnknown}}?{{else}}{{.Sold}} / {{.PoolTotal}}{{end}}</p>
+    </div>
+    <div class="rounded-2xl border border-zinc-800 bg-zinc-900/60 p-5">
+      <p class="text-xs text-zinc-500">Kredit terjual</p>
+      <p class="mt-1 text-2xl font-extrabold">{{if .StockUnknown}}?{{else}}${{printf "%.0f" (mul .Sold 3)}}{{end}} <span class="text-sm font-medium text-zinc-500">/ $99</span></p>
+    </div>
+    <div class="rounded-2xl border border-zinc-800 bg-zinc-900/60 p-5">
+      <p class="text-xs text-zinc-500">Sisa stok</p>
+      <p class="mt-1 text-2xl font-extrabold">{{if .StockUnknown}}?{{else}}{{.Remaining}} paket{{end}}</p>
+    </div>
+    <div class="rounded-2xl border border-zinc-800 bg-zinc-900/60 p-5">
+      <p class="text-xs text-zinc-500">Pendapatan kotor</p>
+      <p class="mt-1 text-2xl font-extrabold">{{if .StockUnknown}}?{{else}}{{formatIDR (mul .Sold 10000)}}{{end}}</p>
+    </div>
+  </div>
+
+  {{if .ListError}}
+  <div class="mt-6 rounded-lg border border-red-400/30 bg-red-400/10 px-4 py-3 text-sm text-red-300">Gagal memuat daftar order: {{.ListError}}</div>
+  {{end}}
+
+  <div class="mt-8 rounded-2xl border border-zinc-800 overflow-hidden">
+    <div class="px-5 py-4 border-b border-zinc-800 flex items-center justify-between">
+      <h2 class="font-semibold">Order terbaru</h2>
+      <span class="text-xs text-zinc-500">Key tidak tampil di tabel; klik &ldquo;Lihat key&rdquo;.</span>
+    </div>
+    <div class="overflow-x-auto">
+      <table class="w-full text-sm">
+        <thead>
+          <tr class="text-left text-xs text-zinc-500 border-b border-zinc-800">
+            <th class="px-5 py-3 font-medium">Order</th>
+            <th class="px-5 py-3 font-medium">Email</th>
+            <th class="px-5 py-3 font-medium">Status</th>
+            <th class="px-5 py-3 font-medium">Dibuat</th>
+            <th class="px-5 py-3 font-medium">Alias key</th>
+            <th class="px-5 py-3 font-medium text-right">Aksi</th>
+          </tr>
+        </thead>
+        <tbody>
+          {{range .Orders}}
+          <tr class="border-b border-zinc-800/60 last:border-0 hover:bg-zinc-900/40">
+            <td class="px-5 py-3 font-mono text-xs whitespace-nowrap">{{.OrderID}}</td>
+            <td class="px-5 py-3 text-zinc-300 max-w-[220px] truncate">{{.Email}}</td>
+            <td class="px-5 py-3 whitespace-nowrap">
+              {{if eq .Status "paid"}}<span class="text-[11px] font-semibold px-2 py-0.5 rounded-full bg-emerald-400/15 text-emerald-300 border border-emerald-400/30">PAID</span>
+              {{else if eq .Status "test_paid"}}<span class="text-[11px] font-semibold px-2 py-0.5 rounded-full bg-amber-400/15 text-amber-300 border border-amber-400/30">TEST</span>
+              {{else if eq .Status "failed"}}<span class="text-[11px] font-semibold px-2 py-0.5 rounded-full bg-red-400/15 text-red-300 border border-red-400/30">FAILED</span>
+              {{else}}<span class="text-[11px] font-semibold px-2 py-0.5 rounded-full bg-zinc-400/15 text-zinc-300 border border-zinc-400/30">PENDING</span>{{end}}
+            </td>
+            <td class="px-5 py-3 text-zinc-400 whitespace-nowrap text-xs">{{formatWIB .CreatedAt}}</td>
+            <td class="px-5 py-3 font-mono text-xs text-zinc-400">{{if .LiteLLMKeyAlias}}{{.LiteLLMKeyAlias}}{{else}}-{{end}}</td>
+            <td class="px-5 py-3 text-right whitespace-nowrap">
+              {{if or (eq .Status "paid") (eq .Status "test_paid")}}
+              <button onclick="showKey('{{.OrderID}}')" class="text-xs px-2.5 py-1.5 rounded-md border border-zinc-700 hover:bg-zinc-800">Lihat key</button>
+              {{end}}
+              {{if and (eq .Status "paid") (not .HasKey)}}
+              <button onclick="retryMint('{{.OrderID}}')" class="ml-1 text-xs px-2.5 py-1.5 rounded-md border border-amber-400/40 text-amber-300 hover:bg-amber-400/10">Mint ulang</button>
+              {{end}}
+            </td>
+          </tr>
+          {{else}}
+          <tr><td colspan="6" class="px-5 py-8 text-center text-zinc-500">Belum ada order.</td></tr>
+          {{end}}
+        </tbody>
+      </table>
+    </div>
+  </div>
+
+  <div id="key-box" class="mt-6 hidden rounded-2xl border border-zinc-800 bg-zinc-900/60 p-5">
+    <div class="flex items-center justify-between gap-3">
+      <h3 class="font-semibold text-sm">Key order <span id="key-order" class="font-mono"></span></h3>
+      <button onclick="document.getElementById('key-box').classList.add('hidden')" class="text-xs px-2.5 py-1 rounded-md border border-zinc-700 hover:bg-zinc-800">Tutup</button>
+    </div>
+    <div class="mt-3 flex gap-2">
+      <code id="key-value" class="flex-1 font-mono text-xs sm:text-sm bg-zinc-950 border border-zinc-800 rounded-lg px-3 py-3 break-all"></code>
+      <button onclick="copyText(document.getElementById('key-value').innerText)" class="shrink-0 rounded-lg border border-zinc-700 px-3.5 text-sm hover:bg-zinc-800">Salin</button>
+    </div>
+    <p id="key-note" class="mt-2 text-xs text-zinc-500"></p>
+  </div>
+</div>
+<script>
+function copyText(t) {
+  if (navigator.clipboard) { navigator.clipboard.writeText(t); }
+}
+function showKey(orderId) {
+  fetch("/admin/orders/" + encodeURIComponent(orderId) + "/key", { method: "POST" })
+    .then(function (r) { return r.json(); })
+    .then(function (d) {
+      var box = document.getElementById("key-box");
+      if (!d.ok) { alert(d.error || "Gagal memuat key."); return; }
+      document.getElementById("key-order").textContent = orderId;
+      document.getElementById("key-value").textContent = d.key;
+      document.getElementById("key-note").textContent = d.test
+        ? "Ini key CONTOH (TEST, sandbox) — bukan kredit asli. Jangan diteruskan sebagai key sungguhan."
+        : "Key asli LiteLLM" + (d.alias ? " (" + d.alias + ")" : "") + ". Jangan disebar.";
+      box.classList.remove("hidden");
+      box.scrollIntoView({ behavior: "smooth", block: "nearest" });
+    })
+    .catch(function () { alert("Tidak bisa menghubungi server."); });
+}
+function retryMint(orderId) {
+  if (!confirm("Mint ulang key LiteLLM untuk " + orderId + "?")) return;
+  fetch("/admin/orders/" + encodeURIComponent(orderId) + "/mint", { method: "POST" })
+    .then(function (r) { return r.json(); })
+    .then(function (d) {
+      if (d.ok) { location.reload(); }
+      else { alert(d.error || "Mint gagal."); }
+    })
+    .catch(function () { alert("Tidak bisa menghubungi server."); });
+}
+</script>
+{{end}}

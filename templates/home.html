@@ -1,0 +1,174 @@
+{{define "content"}}
+<div class="max-w-5xl mx-auto px-4 sm:px-6">
+
+  <!-- HERO -->
+  <section class="py-14 sm:py-20 text-center">
+    <p class="inline-flex items-center gap-2 text-xs font-semibold px-3 py-1 rounded-full border border-zinc-800 bg-zinc-900 text-zinc-300">
+      <span class="w-2 h-2 rounded-full bg-emerald-400"></span>
+      Kredit API &middot; Meta Muse Spark 1.3 &middot; via LiteLLM
+    </p>
+    <h1 class="mt-6 text-4xl sm:text-6xl font-extrabold tracking-tight leading-[1.05]">
+      Kredit AI Muse Spark,<br class="hidden sm:block"> harga mahasiswa.
+    </h1>
+    <p class="mt-5 text-base sm:text-lg text-zinc-400 max-w-2xl mx-auto">
+      Beli kredit API <span class="text-zinc-200 font-medium">meta/muse-spark-1.3-contributor</span> sekali bayar, langsung dapat API key. Tanpa langganan, tanpa ribet.
+    </p>
+
+    <div class="mt-8 flex flex-col sm:flex-row items-center justify-center gap-3">
+      <div class="rounded-2xl border border-zinc-800 bg-zinc-900 px-6 py-4 flex items-baseline gap-3">
+        <span class="text-3xl font-extrabold">{{formatIDR .PriceIDR}}</span>
+        <span class="text-zinc-400">= <span class="text-zinc-100 font-semibold">$3 kredit</span></span>
+      </div>
+      <div class="rounded-2xl border border-zinc-800 bg-zinc-900 px-6 py-4 text-sm">
+        {{if .StockUnknown}}
+          <span class="text-zinc-400">Stok: tidak dapat dimuat saat ini</span>
+        {{else if eq .Remaining 0}}
+          <span class="text-red-400 font-semibold">Stok habis</span>
+          <span class="text-zinc-500">&middot; {{.Sold}}/{{.PoolTotal}} paket terjual</span>
+        {{else}}
+          <span class="text-zinc-400">Sisa stok:</span>
+          <span class="font-semibold text-emerald-400">{{.Remaining}} paket</span>
+          <span class="text-zinc-500">&middot; {{.Sold}}/{{.PoolTotal}} terjual</span>
+        {{end}}
+      </div>
+    </div>
+
+    {{if eq .Mode "sandbox"}}
+    <div class="mt-6 max-w-xl mx-auto rounded-xl border border-amber-400/30 bg-amber-400/10 px-4 py-3 text-sm text-amber-200 text-left">
+      <p class="font-semibold">Mode sandbox aktif</p>
+      <p class="mt-1 text-amber-200/80">Pembayaran di sini simulasi: tidak ada uang asli, dan key yang tampil nanti hanya contoh berlabel TEST. Key LiteLLM asli hanya dibuat saat mode live.</p>
+    </div>
+    {{end}}
+  </section>
+
+  <!-- BELI -->
+  <section id="beli" class="scroll-mt-24">
+    <div class="max-w-xl mx-auto rounded-2xl border border-zinc-800 bg-zinc-900/60 p-6 sm:p-8">
+      <h2 class="text-xl font-bold">Beli paket Rp10.000</h2>
+      <p class="mt-1 text-sm text-zinc-400">Masukkan email. Key dikirim ke halaman sukses setelah pembayaran terkonfirmasi.</p>
+
+      {{if .Error}}
+      <div class="mt-4 rounded-lg border border-red-400/30 bg-red-400/10 px-4 py-3 text-sm text-red-300">{{.Error}}</div>
+      {{end}}
+      {{if not .PaymentsEnabled}}
+      <div class="mt-4 rounded-lg border border-amber-400/30 bg-amber-400/10 px-4 py-3 text-sm text-amber-200">
+        Pembayaran belum aktif. Coba lagi nanti.
+      </div>
+      {{end}}
+
+      <form method="POST" action="/beli" class="mt-5 space-y-4">
+        <div>
+          <label for="email" class="block text-sm font-medium text-zinc-300 mb-1.5">Email pembeli</label>
+          <input id="email" name="email" type="email" required autocomplete="email" placeholder="nama@email.com"
+            value="{{if .Email}}{{.Email}}{{end}}"
+            class="w-full rounded-lg border border-zinc-700 bg-zinc-950 px-3.5 py-2.5 text-sm text-zinc-100 placeholder:text-zinc-600 outline-none focus:border-zinc-400 focus:ring-1 focus:ring-zinc-400">
+        </div>
+        <button type="submit"
+          {{if or (not .PaymentsEnabled) (and .IsLive (eq .Remaining 0))}}disabled{{end}}
+          class="w-full rounded-lg bg-white text-zinc-950 font-semibold text-sm px-4 py-3 hover:bg-zinc-200 disabled:opacity-40 disabled:cursor-not-allowed transition">
+          {{if not .PaymentsEnabled}}Pembayaran belum aktif{{else if and .IsLive (eq .Remaining 0)}}Stok habis{{else}}Beli sekarang &middot; Rp10.000{{end}}
+        </button>
+        <p class="text-xs text-zinc-500 text-center">Bayar via QRIS (SumoPod). Fee QRIS 0,7% + Rp300 sudah termasuk di harga.</p>
+      </form>
+
+      <ol class="mt-6 space-y-3 text-sm">
+        <li class="flex gap-3"><span class="shrink-0 w-6 h-6 rounded-full bg-zinc-800 border border-zinc-700 flex items-center justify-center text-xs font-bold">1</span><span class="text-zinc-300">Isi email, klik beli.</span></li>
+        <li class="flex gap-3"><span class="shrink-0 w-6 h-6 rounded-full bg-zinc-800 border border-zinc-700 flex items-center justify-center text-xs font-bold">2</span><span class="text-zinc-300">Bayar QRIS Rp10.000 di halaman SumoPod.</span></li>
+        <li class="flex gap-3"><span class="shrink-0 w-6 h-6 rounded-full bg-zinc-800 border border-zinc-700 flex items-center justify-center text-xs font-bold">3</span><span class="text-zinc-300">API key langsung tampil di halaman sukses. Simpan baik-baik.</span></li>
+      </ol>
+    </div>
+  </section>
+
+  <!-- CARA PAKAI -->
+  <section class="mt-16">
+    <h2 class="text-2xl font-bold tracking-tight">Cara pakai key-nya</h2>
+    <p class="mt-2 text-sm text-zinc-400">Endpoint OpenAI-compatible. Model yang diizinkan hanya <code class="font-mono text-xs bg-zinc-900 border border-zinc-800 rounded px-1.5 py-0.5 text-zinc-200">{{.Model}}</code>.</p>
+
+    <div class="mt-5 grid md:grid-cols-2 gap-4">
+      <div class="rounded-2xl border border-zinc-800 bg-zinc-900/60 p-5">
+        <div class="flex items-center justify-between">
+          <h3 class="font-semibold text-sm">Endpoint</h3>
+          <button onclick="copyText('{{.LiteLLMURL}}/v1')" class="text-xs px-2.5 py-1 rounded-md border border-zinc-700 hover:bg-zinc-800">Salin</button>
+        </div>
+        <code class="mt-3 block font-mono text-xs sm:text-sm bg-zinc-950 border border-zinc-800 rounded-lg px-3 py-2.5 break-all text-zinc-300">{{.LiteLLMURL}}/v1</code>
+        <div class="mt-4 space-y-1.5 text-sm text-zinc-400">
+          <p><span class="text-zinc-200 font-medium">Model:</span> <code class="font-mono text-xs">meta/muse-spark-1.3-contributor</code></p>
+          <p><span class="text-zinc-200 font-medium">Header:</span> <code class="font-mono text-xs">Authorization: Bearer &lt;API key&gt;</code></p>
+          <p><span class="text-zinc-200 font-medium">Budget:</span> $3 hard cap &middot; 60 RPM &middot; 100.000 TPM</p>
+        </div>
+      </div>
+      <div class="rounded-2xl border border-zinc-800 bg-zinc-900/60 p-5">
+        <div class="flex items-center justify-between">
+          <h3 class="font-semibold text-sm">Contoh cURL</h3>
+          <button onclick="copyText(document.getElementById('curl-example').innerText)" class="text-xs px-2.5 py-1 rounded-md border border-zinc-700 hover:bg-zinc-800">Salin</button>
+        </div>
+<pre id="curl-example" class="mt-3 font-mono text-[11px] sm:text-xs leading-relaxed bg-zinc-950 border border-zinc-800 rounded-lg px-3 py-2.5 overflow-x-auto text-zinc-300">curl {{.LiteLLMURL}}/v1/chat/completions \
+  -H "Authorization: Bearer sk-..." \
+  -H "Content-Type: application/json" \
+  -d '{
+    "model": "{{.Model}}",
+    "messages": [{"role": "user",
+      "content": "Halo"}],
+    "max_tokens": 1000
+  }'</pre>
+      </div>
+    </div>
+
+    <div class="mt-4 rounded-2xl border border-zinc-800 bg-zinc-900/60 p-5">
+      <div class="flex items-center justify-between">
+        <h3 class="font-semibold text-sm">Contoh Python</h3>
+        <button onclick="copyText(document.getElementById('py-example').innerText)" class="text-xs px-2.5 py-1 rounded-md border border-zinc-700 hover:bg-zinc-800">Salin</button>
+      </div>
+<pre id="py-example" class="mt-3 font-mono text-[11px] sm:text-xs leading-relaxed bg-zinc-950 border border-zinc-800 rounded-lg px-3 py-2.5 overflow-x-auto text-zinc-300">from openai import OpenAI
+
+client = OpenAI(
+    base_url="{{.LiteLLMURL}}/v1",
+    api_key="sk-...",
+)
+resp = client.chat.completions.create(
+    model="{{.Model}}",
+    messages=[{"role": "user", "content": "Halo"}],
+    max_tokens=1000,
+)
+print(resp.choices[0].message.content)</pre>
+    </div>
+  </section>
+
+  <!-- FAQ -->
+  <section class="mt-16">
+    <h2 class="text-2xl font-bold tracking-tight">Pertanyaan umum</h2>
+    <div class="mt-5 space-y-3">
+      <details class="rounded-xl border border-zinc-800 bg-zinc-900/60 px-5 py-4">
+        <summary class="flex items-center justify-between font-medium text-sm">Apa yang saya dapat dengan Rp10.000?<span class="chev text-zinc-500">&#9660;</span></summary>
+        <p class="mt-3 text-sm text-zinc-400 leading-relaxed">$3 kredit API untuk model meta/muse-spark-1.3-contributor, dengan limit 60 request/menit dan 100.000 token/menit. Sekitar 30 juta token input atau 15 juta token output (campuran di antaranya).</p>
+      </details>
+      <details class="rounded-xl border border-zinc-800 bg-zinc-900/60 px-5 py-4">
+        <summary class="flex items-center justify-between font-medium text-sm">Key-nya mati kapan?<span class="chev text-zinc-500">&#9660;</span></summary>
+        <p class="mt-3 text-sm text-zinc-400 leading-relaxed">Key mati kalau budget $3-nya habis. Tidak ada auto-reset dan tidak bisa diisi ulang. Sisa budget bisa dicek di halaman <a href="/cek" class="text-zinc-100 underline">Cek Key</a>.</p>
+      </details>
+      <details class="rounded-xl border border-zinc-800 bg-zinc-900/60 px-5 py-4">
+        <summary class="flex items-center justify-between font-medium text-sm">Apakah key bisa dipakai ke model lain?<span class="chev text-zinc-500">&#9660;</span></summary>
+        <p class="mt-3 text-sm text-zinc-400 leading-relaxed">Tidak. Key ini hanya diizinkan untuk meta/muse-spark-1.3-contributor. Panggilan ke model lain ditolak.</p>
+      </details>
+      <details class="rounded-xl border border-zinc-800 bg-zinc-900/60 px-5 py-4">
+        <summary class="flex items-center justify-between font-medium text-sm">Kenapa disarankan max_tokens besar?<span class="chev text-zinc-500">&#9660;</span></summary>
+        <p class="mt-3 text-sm text-zinc-400 leading-relaxed">Muse Spark adalah model reasoning: token penalarannya ikut dihitung sebagai output dan memakan jatah max_tokens. Kalau max_tokens terlalu kecil (mis. 50), jawaban bisa kosong karena jatah habis untuk reasoning. Pakai 1000 atau lebih.</p>
+      </details>
+      <details class="rounded-xl border border-zinc-800 bg-zinc-900/60 px-5 py-4">
+        <summary class="flex items-center justify-between font-medium text-sm">Key saya hilang, bagaimana?<span class="chev text-zinc-500">&#9660;</span></summary>
+        <p class="mt-3 text-sm text-zinc-400 leading-relaxed">Key lengkap hanya tampil di halaman sukses selama 24 jam setelah pembayaran. Setelah itu hanya admin yang bisa melihatnya. Simpan key di tempat aman segera setelah beli.</p>
+      </details>
+      <details class="rounded-xl border border-zinc-800 bg-zinc-900/60 px-5 py-4">
+        <summary class="flex items-center justify-between font-medium text-sm">Bagaimana cara bayarnya?<span class="chev text-zinc-500">&#9660;</span></summary>
+        <p class="mt-3 text-sm text-zinc-400 leading-relaxed">Via QRIS di halaman pembayaran SumoPod. Bisa dari semua e-wallet dan mobile banking yang mendukung QRIS.</p>
+      </details>
+    </div>
+  </section>
+</div>
+
+<script>
+function copyText(t) {
+  if (navigator.clipboard) { navigator.clipboard.writeText(t); }
+}
+</script>
+{{end}}
