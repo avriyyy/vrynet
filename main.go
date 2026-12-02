@@ -21,6 +21,9 @@ import (
 //go:embed templates/*.html
 var templatesFS embed.FS
 
+//go:embed static
+var staticFS embed.FS
+
 type App struct {
 	cfg     *Config
 	store   Store
@@ -285,8 +288,9 @@ func buildRouter(app *App) http.Handler {
 		_, _ = io.WriteString(w, "User-agent: *\nDisallow: /admin\n")
 	})
 	r.Get("/favicon.ico", func(w http.ResponseWriter, req *http.Request) {
-		w.WriteHeader(http.StatusNoContent)
+		http.Redirect(w, req, "/static/logo/favicon.svg", http.StatusSeeOther)
 	})
+	r.Handle("/static/*", http.FileServer(http.FS(staticFS)))
 
 	r.Get("/admin", app.handleAdmin)
 	r.Post("/admin/login", app.handleAdminLogin)

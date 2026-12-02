@@ -594,6 +594,32 @@ func TestPublicPagesNoSandbox(t *testing.T) {
 	}
 }
 
+// TestStaticLogo: aset logo harus tersaji + favicon redirect ke SVG.
+func TestStaticLogo(t *testing.T) {
+	app, _ := testApp(t, "sandbox")
+	rec := httptest.NewRecorder()
+	req := httptest.NewRequest("GET", "/static/logo/logo-mark-light.svg", nil)
+	buildRouter(app).ServeHTTP(rec, req)
+	if rec.Code != 200 {
+		t.Fatalf("logo mark harus 200, dapat %d", rec.Code)
+	}
+	if ct := rec.Header().Get("Content-Type"); !strings.Contains(ct, "svg") {
+		t.Fatalf("logo mark harus Content-Type svg, dapat %q", ct)
+	}
+	if !strings.Contains(rec.Body.String(), "<svg") {
+		t.Fatal("logo mark harus berisi SVG")
+	}
+	rec = httptest.NewRecorder()
+	req = httptest.NewRequest("GET", "/favicon.ico", nil)
+	buildRouter(app).ServeHTTP(rec, req)
+	if rec.Code != 303 {
+		t.Fatalf("favicon harus redirect 303, dapat %d", rec.Code)
+	}
+	if loc := rec.Header().Get("Location"); loc != "/static/logo/favicon.svg" {
+		t.Fatalf("favicon harus redirect ke /static/logo/favicon.svg, dapat %q", loc)
+	}
+}
+
 func TestStaticPages(t *testing.T) {
 	app, _ := testApp(t, "sandbox")
 	for _, tc := range []struct {

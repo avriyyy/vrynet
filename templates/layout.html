@@ -6,6 +6,7 @@
 <meta name="viewport" content="width=device-width, initial-scale=1.0">
 <title>{{if .Title}}{{.Title}}{{else}}Vrynet{{end}}</title>
 <meta name="description" content="Vrynet - Kredit API AI sekali bayar via LiteLLM. Pilih model, bayar QRIS, langsung dapat API key.">
+<link rel="icon" type="image/svg+xml" href="/static/logo/favicon.svg">
 <script src="https://cdn.tailwindcss.com"></script>
 <link rel="preconnect" href="https://fonts.googleapis.com">
 <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
@@ -61,7 +62,6 @@
   .m3-topbar-inner > a { flex-shrink: 0; }
   .m3-topbar nav { overflow-x: auto; scrollbar-width: none; min-width: 0; }
   .m3-topbar nav::-webkit-scrollbar { display: none; }
-  .m3-logo-mark { width: 32px; height: 32px; border-radius: 8px; background: var(--m3-primary-container); color: var(--m3-on-primary-container); display: inline-flex; align-items: center; justify-content: center; font-size: 18px; font-weight: 700; line-height: 1; flex-shrink: 0; }
   .m3-nav-link { display: inline-flex; align-items: center; height: 40px; padding: 0 12px; border-radius: 999px; font-size: 14px; line-height: 20px; font-weight: 500; color: var(--m3-on-surface-variant); text-decoration: none; white-space: nowrap; flex-shrink: 0; }
   .m3-nav-link:hover { color: var(--m3-on-surface); background: rgba(226,226,230,0.08); }
 
@@ -138,7 +138,7 @@
 <header class="m3-topbar">
   <div class="m3-wrap m3-topbar-inner">
     <a href="/" class="flex items-center gap-3" style="text-decoration:none">
-      <span class="m3-logo-mark">V</span>
+      <img src="/static/logo/logo-mark-light.svg" alt="Vrynet" style="height:32px; width:auto; display:block">
       <span class="m3-title-sm" style="color:var(--m3-on-surface)">Vrynet</span>
     </a>
     <nav class="flex items-center gap-1" aria-label="Navigasi utama">
