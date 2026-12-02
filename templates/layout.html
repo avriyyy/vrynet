@@ -27,9 +27,6 @@ tailwind.config = { theme: { extend: { fontFamily: { sans: ['Inter','system-ui',
     <a href="/" class="flex items-center gap-2.5">
       <span class="w-8 h-8 rounded-lg bg-white text-zinc-950 flex items-center justify-center font-extrabold text-lg leading-none">V</span>
       <span class="font-bold text-lg tracking-tight">Vrynet</span>
-      {{if eq .Mode "sandbox"}}
-      <span class="ml-1 text-[11px] font-semibold px-2 py-0.5 rounded-full bg-amber-400/15 text-amber-300 border border-amber-400/30">SANDBOX &middot; SIMULASI</span>
-      {{end}}
     </a>
     <nav class="flex items-center gap-1 text-sm">
       <a href="/" class="px-3 py-2 rounded-lg text-zinc-400 hover:text-zinc-100 hover:bg-zinc-900">Models</a>
@@ -49,6 +46,11 @@ tailwind.config = { theme: { extend: { fontFamily: { sans: ['Inter','system-ui',
       <p>Satu endpoint OpenAI-compatible &middot; QRIS &middot; Key tidak auto-reset</p>
     </div>
     <p class="mt-3 text-xs text-zinc-600">Tiap key hanya berlaku untuk model paketnya. Budget adalah hard cap; kalau habis, key mati dan tidak bisa diisi ulang. Pembayaran diproses SumoPod Managed Payment (QRIS).</p>
+    <div class="mt-4 flex flex-wrap gap-x-5 gap-y-2 text-xs">
+      <a href="/syarat-ketentuan" class="hover:text-zinc-300">Syarat &amp; Ketentuan</a>
+      <a href="/privasi" class="hover:text-zinc-300">Kebijakan Privasi</a>
+      <a href="/kontak" class="hover:text-zinc-300">Kontak</a>
+    </div>
   </div>
 </footer>
 </body>

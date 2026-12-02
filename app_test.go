@@ -562,9 +562,36 @@ func TestHomeRenders(t *testing.T) {
 		t.Fatalf("home status %d", rec.Code)
 	}
 	body := rec.Body.String()
-	for _, want := range []string{"Vrynet", "Models", "Muse Spark", "SANDBOX", "Rp10.000", "Meta"} {
+	for _, want := range []string{"Vrynet", "Models", "Muse Spark", "Rp10.000", "Meta", "Tentang Vrynet Cloud", "Hubungi kami", "/syarat-ketentuan", "/privasi", "/kontak"} {
 		if !strings.Contains(body, want) {
 			t.Fatalf("home tidak mengandung %q", want)
+		}
+	}
+	for _, banned := range []string{"SANDBOX", "SIMULASI", "Mode sandbox aktif"} {
+		if strings.Contains(body, banned) {
+			t.Fatalf("home masih mengandung %q", banned)
+		}
+	}
+}
+
+func TestStaticPages(t *testing.T) {
+	app, _ := testApp(t, "sandbox")
+	for _, tc := range []struct {
+		path string
+		want string
+	}{
+		{"/syarat-ketentuan", "Syarat &amp; Ketentuan"},
+		{"/privasi", "Kebijakan Privasi"},
+		{"/kontak", "apriyudha307@gmail.com"},
+	} {
+		rec := httptest.NewRecorder()
+		req := httptest.NewRequest("GET", tc.path, nil)
+		buildRouter(app).ServeHTTP(rec, req)
+		if rec.Code != 200 {
+			t.Fatalf("%s status %d", tc.path, rec.Code)
+		}
+		if !strings.Contains(rec.Body.String(), tc.want) {
+			t.Fatalf("%s tidak mengandung %q", tc.path, tc.want)
 		}
 	}
 }

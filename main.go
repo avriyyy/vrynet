@@ -203,7 +203,7 @@ func loadPageTemplates(wib *time.Location) (map[string]*template.Template, error
 		},
 		"mul": func(a, b int) int { return a * b },
 	}
-	pages := []string{"home", "success", "check", "admin_login", "admin", "error", "cancelled", "paycode"}
+	pages := []string{"home", "success", "check", "admin_login", "admin", "error", "cancelled", "paycode", "syarat", "privasi", "kontak"}
 	pageTmpls := make(map[string]*template.Template, len(pages))
 	for _, p := range pages {
 		t, err := template.New("").Funcs(funcMap).ParseFS(templatesFS,
@@ -256,6 +256,15 @@ func buildRouter(app *App) http.Handler {
 	r.Post("/sukses", app.handleSuccess)
 	r.Get("/batal", app.handleCancel)
 	r.Get("/cek", app.handleCheckPage)
+	r.Get("/syarat-ketentuan", func(w http.ResponseWriter, req *http.Request) {
+		app.renderPage(w, "syarat", map[string]any{"Title": "Syarat & Ketentuan - Vrynet"})
+	})
+	r.Get("/privasi", func(w http.ResponseWriter, req *http.Request) {
+		app.renderPage(w, "privasi", map[string]any{"Title": "Kebijakan Privasi - Vrynet"})
+	})
+	r.Get("/kontak", func(w http.ResponseWriter, req *http.Request) {
+		app.renderPage(w, "kontak", map[string]any{"Title": "Kontak - Vrynet"})
+	})
 	r.Post("/api/keyinfo", app.handleKeyInfo)
 	r.Get("/api/order/{id}", app.handleOrderAPI)
 	r.Post("/api/webhooks/sumopod", app.handleWebhook)
