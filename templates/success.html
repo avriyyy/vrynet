@@ -1,13 +1,14 @@
 {{define "content"}}
-<div class="max-w-2xl mx-auto px-4 sm:px-6 py-14">
+<div class="m3-wrap" style="max-width:720px; padding-top:56px; padding-bottom:16px">
   {{if eq .State "pending"}}
-  <div class="rounded-2xl border border-zinc-800 bg-zinc-900/60 p-6 sm:p-8 text-center">
-    <div class="mx-auto w-10 h-10 rounded-full border-2 border-zinc-700 border-t-zinc-100 animate-spin"></div>
-    <h1 class="mt-5 text-2xl font-bold">Menunggu pembayaran</h1>
-    <p class="mt-2 text-sm text-zinc-400">Order <span class="font-mono text-zinc-200">{{.Order.OrderID}}</span> sudah dibuat. Selesaikan pembayaran QRIS di halaman SumoPod. Halaman ini otomatis refresh begitu pembayaran terkonfirmasi.</p>
-    <p class="mt-4 text-xs text-zinc-500">Email pembeli: {{.Order.Email}} &middot; Dibuat: {{formatWIB .Order.CreatedAt}}</p>
-    <a href="/" class="mt-6 inline-block text-sm text-zinc-400 hover:text-zinc-100 underline">Kembali ke beranda</a>
+  <div class="m3-card" style="padding:32px; text-align:center">
+    <div style="margin:0 auto; width:40px; height:40px; border-radius:999px; border:2px solid var(--m3-outline-variant); border-top-color:var(--m3-primary); animation: m3spin 1s linear infinite"></div>
+    <h1 class="m3-headline-sm" style="margin-top:20px">Menunggu pembayaran</h1>
+    <p class="m3-body-sm" style="margin-top:8px; color:var(--m3-on-surface-variant)">Order <span class="m3-mono" style="color:var(--m3-on-surface)">{{.Order.OrderID}}</span> sudah dibuat. Selesaikan pembayaran QRIS di halaman SumoPod. Halaman ini otomatis refresh begitu pembayaran terkonfirmasi.</p>
+    <p class="m3-caption" style="margin-top:16px">Email pembeli: {{.Order.Email}} &middot; Dibuat: {{formatWIB .Order.CreatedAt}}</p>
+    <a href="/" class="m3-btn-text" style="margin-top:24px">Kembali ke beranda</a>
   </div>
+  <style>@keyframes m3spin { to { transform: rotate(360deg); } }</style>
   <script>
     (function () {
       var id = "{{.Order.OrderID}}";
@@ -25,71 +26,71 @@
     })();
   </script>
   {{else if eq .State "failed"}}
-  <div class="rounded-2xl border border-red-400/30 bg-red-400/5 p-6 sm:p-8 text-center">
-    <h1 class="text-2xl font-bold">Pembayaran gagal / dibatalkan</h1>
-    <p class="mt-2 text-sm text-zinc-400">Order <span class="font-mono text-zinc-200">{{.Order.OrderID}}</span> tidak dibayar. Tidak ada tagihan yang dikenakan. Silakan ulangi pembelian.</p>
-    <a href="/#beli" class="mt-6 inline-block rounded-lg bg-white text-zinc-950 font-semibold text-sm px-5 py-2.5">Beli lagi</a>
+  <div class="m3-card" style="padding:32px; text-align:center; border-color:rgba(255,180,171,0.4)">
+    <h1 class="m3-headline-sm">Pembayaran gagal / dibatalkan</h1>
+    <p class="m3-body-sm" style="margin-top:8px; color:var(--m3-on-surface-variant)">Order <span class="m3-mono" style="color:var(--m3-on-surface)">{{.Order.OrderID}}</span> tidak dibayar. Tidak ada tagihan yang dikenakan. Silakan ulangi pembelian.</p>
+    <a href="/" class="m3-btn-filled" style="margin-top:24px">Beli lagi</a>
   </div>
   {{else if eq .State "expired"}}
-  <div class="rounded-2xl border border-zinc-800 bg-zinc-900/60 p-6 sm:p-8 text-center">
-    <h1 class="text-2xl font-bold">Masa tampil key sudah habis</h1>
-    <p class="mt-2 text-sm text-zinc-400">Key untuk order <span class="font-mono text-zinc-200">{{.Order.OrderID}}</span> hanya tampil 24 jam setelah pembayaran. Setelah itu hanya admin yang bisa melihatnya. Hubungi admin Vrynet dengan nomor order ini.</p>
-    <a href="/" class="mt-6 inline-block text-sm text-zinc-400 hover:text-zinc-100 underline">Kembali ke beranda</a>
+  <div class="m3-card" style="padding:32px; text-align:center">
+    <h1 class="m3-headline-sm">Masa tampil key sudah habis</h1>
+    <p class="m3-body-sm" style="margin-top:8px; color:var(--m3-on-surface-variant)">Key untuk order <span class="m3-mono" style="color:var(--m3-on-surface)">{{.Order.OrderID}}</span> hanya tampil 24 jam setelah pembayaran. Setelah itu hanya admin yang bisa melihatnya. Hubungi admin Vrynet dengan nomor order ini.</p>
+    <a href="/" class="m3-btn-text" style="margin-top:24px">Kembali ke beranda</a>
   </div>
   {{else if eq .State "key_pending"}}
-  <div class="rounded-2xl border border-zinc-800 bg-zinc-900/60 p-6 sm:p-8 text-center">
-    <h1 class="text-2xl font-bold">Pembayaran terkonfirmasi</h1>
-    <p class="mt-2 text-sm text-zinc-400">Order <span class="font-mono text-zinc-200">{{.Order.OrderID}}</span> sudah dibayar, tapi key masih disiapkan. Refresh halaman ini sebentar lagi.</p>
-    <button onclick="location.reload()" class="mt-6 rounded-lg bg-white text-zinc-950 font-semibold text-sm px-5 py-2.5">Refresh</button>
+  <div class="m3-card" style="padding:32px; text-align:center">
+    <h1 class="m3-headline-sm">Pembayaran terkonfirmasi</h1>
+    <p class="m3-body-sm" style="margin-top:8px; color:var(--m3-on-surface-variant)">Order <span class="m3-mono" style="color:var(--m3-on-surface)">{{.Order.OrderID}}</span> sudah dibayar, tapi key masih disiapkan. Refresh halaman ini sebentar lagi.</p>
+    <button onclick="location.reload()" class="m3-btn-filled" style="margin-top:24px">Refresh</button>
   </div>
   {{else}}
-  <div class="rounded-2xl border border-zinc-800 bg-zinc-900/60 p-6 sm:p-8">
-    <div class="text-center">
-      <span class="inline-flex w-10 h-10 rounded-full bg-emerald-400/15 text-emerald-300 items-center justify-center text-lg font-bold">&#10003;</span>
-      <h1 class="mt-4 text-2xl font-bold">Pembayaran berhasil</h1>
-      <p class="mt-2 text-sm text-zinc-400">Order <span class="font-mono text-zinc-200">{{.Order.OrderID}}</span> &middot; {{formatIDR .Order.AmountIDR}} &middot; {{.Order.Email}}</p>
+  <div class="m3-card" style="padding:32px">
+    <div style="text-align:center">
+      <span style="display:inline-flex; width:40px; height:40px; border-radius:999px; background:var(--m3-primary-container); color:var(--m3-on-primary-container); align-items:center; justify-content:center; font-size:20px; font-weight:500">&#10003;</span>
+      <h1 class="m3-headline-sm" style="margin-top:16px">Pembayaran berhasil</h1>
+      <p class="m3-body-sm" style="margin-top:8px; color:var(--m3-on-surface-variant)">Order <span class="m3-mono" style="color:var(--m3-on-surface)">{{.Order.OrderID}}</span> &middot; <span class="tnum">{{formatIDR .Order.AmountIDR}}</span> &middot; {{.Order.Email}}</p>
     </div>
 
     {{if .IsTest}}
-    <div class="mt-6 rounded-xl border border-amber-400/30 bg-amber-400/10 px-4 py-3 text-sm text-amber-200">
-      <p class="font-semibold">KEY CONTOH &middot; TEST</p>
-      <p class="mt-1 text-amber-200/80">Key di bawah ini hanya contoh dan bukan kredit LiteLLM sungguhan.</p>
+    <div style="margin-top:24px; border:1px solid var(--m3-outline-variant); background:var(--m3-surface-high); border-radius:12px; padding:16px 20px">
+      <p class="m3-title-sm">Key contoh</p>
+      <p class="m3-body-sm" style="margin-top:4px; color:var(--m3-on-surface-variant)">Key di bawah ini hanya contoh dan bukan kredit LiteLLM sungguhan.</p>
     </div>
     {{end}}
 
     {{if .ShowKey}}
-    <div class="mt-6">
-      <label class="block text-sm font-medium text-zinc-300 mb-1.5">API key kamu</label>
+    <div style="margin-top:24px">
+      <label class="m3-label" style="display:block; margin-bottom:8px">API key kamu</label>
       <div class="flex gap-2">
-        <code id="api-key" class="flex-1 font-mono text-xs sm:text-sm bg-zinc-950 border border-zinc-800 rounded-lg px-3 py-3 break-all text-zinc-100">{{.Key}}</code>
-        <button onclick="copyText(document.getElementById('api-key').innerText)" class="shrink-0 rounded-lg border border-zinc-700 px-3.5 text-sm hover:bg-zinc-800">Salin</button>
+        <code id="api-key" class="m3-mono" style="flex:1; min-width:0; background:var(--m3-surface-highest); border:1px solid var(--m3-outline-variant); border-radius:12px; padding:14px 16px; font-size:13px; line-height:20px; word-break:break-all; color:var(--m3-on-surface)">{{.Key}}</code>
+        <button onclick="copyText(document.getElementById('api-key').innerText)" class="m3-btn-outlined" style="flex-shrink:0">Salin</button>
       </div>
-      <p class="mt-3 text-xs text-red-300/90 font-medium">Simpan baik-baik. Key ini hanya tampil di halaman ini selama 24 jam setelah pembayaran.</p>
+      <p class="m3-body-sm" style="margin-top:12px; color:var(--m3-error)">Simpan baik-baik. Key ini hanya tampil di halaman ini selama 24 jam setelah pembayaran.</p>
     </div>
 
-    <div class="mt-6 space-y-3 text-sm">
-      <div class="rounded-xl border border-zinc-800 bg-zinc-950 px-4 py-3">
-        <p class="text-zinc-500 text-xs">Endpoint</p>
-        <code class="font-mono text-xs text-zinc-200 break-all">{{.LiteLLMURL}}/v1</code>
+    <div style="margin-top:24px; display:grid; gap:12px">
+      <div class="m3-card-raised" style="padding:16px 20px">
+        <p class="m3-label-sm" style="color:var(--m3-on-surface-variant)">Endpoint</p>
+        <code class="m3-mono" style="display:block; margin-top:4px; font-size:12px; line-height:20px; word-break:break-all">{{.LiteLLMURL}}/v1</code>
       </div>
       {{if .Package}}
-      <div class="rounded-xl border border-zinc-800 bg-zinc-950 px-4 py-3">
-        <p class="text-zinc-500 text-xs">Paket</p>
-        <p class="font-medium text-zinc-100">{{.Package.Name}} &middot; {{formatIDR .Package.PriceIDR}} = ${{printf "%g" .Package.BudgetUSD}} kredit</p>
+      <div class="m3-card-raised" style="padding:16px 20px">
+        <p class="m3-label-sm" style="color:var(--m3-on-surface-variant)">Paket</p>
+        <p class="m3-body-sm" style="margin-top:4px; font-weight:500">{{.Package.Name}} &middot; <span class="tnum">{{formatIDR .Package.PriceIDR}} = ${{printf "%g" .Package.BudgetUSD}} kredit</span></p>
       </div>
-      <div class="rounded-xl border border-zinc-800 bg-zinc-950 px-4 py-3">
-        <p class="text-zinc-500 text-xs">Model</p>
-        <code class="font-mono text-xs text-zinc-200 break-all">{{.Package.Model}}</code>
+      <div class="m3-card-raised" style="padding:16px 20px">
+        <p class="m3-label-sm" style="color:var(--m3-on-surface-variant)">Model</p>
+        <code class="m3-mono" style="display:block; margin-top:4px; font-size:12px; line-height:20px; word-break:break-all">{{.Package.Model}}</code>
       </div>
       {{end}}
     </div>
 
-    <div class="mt-6">
+    <div style="margin-top:24px">
       <div class="flex items-center justify-between">
-        <h3 class="font-semibold text-sm">Contoh cURL</h3>
-        <button onclick="copyText(document.getElementById('curl-example').innerText)" class="text-xs px-2.5 py-1 rounded-md border border-zinc-700 hover:bg-zinc-800">Salin</button>
+        <h3 class="m3-title-sm">Contoh cURL</h3>
+        <button onclick="copyText(document.getElementById('curl-example').innerText)" class="m3-btn-outlined m3-btn-sm">Salin</button>
       </div>
-<pre id="curl-example" class="mt-3 font-mono text-[11px] sm:text-xs leading-relaxed bg-zinc-950 border border-zinc-800 rounded-lg px-3 py-2.5 overflow-x-auto text-zinc-300">curl {{.LiteLLMURL}}/v1/chat/completions \
+<pre id="curl-example" class="m3-codeblock" style="margin-top:12px">curl {{.LiteLLMURL}}/v1/chat/completions \
   -H "Authorization: Bearer {{.Key}}" \
   -H "Content-Type: application/json" \
   -d '{
@@ -98,33 +99,31 @@
       "content": "Halo"}],
     "max_tokens": 1000
   }'</pre>
-      <p class="mt-3 text-xs text-zinc-500">Tips: pakai max_tokens besar (1000+). Model reasoning memakai token penalaran yang ikut memakan jatah max_tokens.</p>
+      <p class="m3-caption" style="margin-top:12px">Tips: pakai max_tokens besar (1000+). Model reasoning memakai token penalaran yang ikut memakan jatah max_tokens.</p>
     </div>
     {{else if .NeedEmail}}
-    <div class="mt-6 rounded-xl border border-zinc-800 bg-zinc-950 p-5">
-      <h2 class="font-semibold text-sm">Tampilkan key lagi</h2>
-      <p class="mt-1 text-xs text-zinc-400">Key sudah pernah ditampilkan. Masukkan email pembeli order ini untuk melihatnya lagi (masih dalam 24 jam setelah pembayaran).</p>
+    <div class="m3-card-raised" style="margin-top:24px; padding:20px">
+      <h2 class="m3-title-sm">Tampilkan key lagi</h2>
+      <p class="m3-body-sm" style="margin-top:4px; color:var(--m3-on-surface-variant)">Key sudah pernah ditampilkan. Masukkan email pembeli order ini untuk melihatnya lagi (masih dalam 24 jam setelah pembayaran).</p>
       {{if .EmailError}}
-      <div class="mt-3 rounded-lg border border-red-400/30 bg-red-400/10 px-3 py-2 text-xs text-red-300">{{.EmailError}}</div>
+      <div role="alert" style="margin-top:12px; border:1px solid rgba(255,180,171,0.4); background:rgba(147,0,10,0.25); border-radius:12px; padding:12px 16px; font-size:14px; line-height:20px; color:var(--m3-error)">{{.EmailError}}</div>
       {{end}}
-      <form method="POST" action="/sukses?order={{.Order.OrderID}}" class="mt-4 flex gap-2">
-        <input name="email" type="email" required placeholder="nama@email.com" class="flex-1 rounded-lg border border-zinc-700 bg-zinc-900 px-3 py-2.5 text-sm outline-none focus:border-zinc-400">
-        <button class="rounded-lg bg-white text-zinc-950 font-semibold text-sm px-4">Tampilkan</button>
+      <form method="POST" action="/sukses?order={{.Order.OrderID}}" style="margin-top:16px">
+        <div class="m3-field">
+          <input name="email" type="email" required placeholder=" " autocomplete="email">
+          <label>Email pembeli</label>
+        </div>
+        <button class="m3-btn-filled" style="width:100%; margin-top:16px; height:48px">Tampilkan</button>
       </form>
     </div>
     {{end}}
 
-    <div class="mt-6 text-center">
-      <a href="/cek" class="text-sm text-zinc-400 hover:text-zinc-100 underline">Cek sisa budget key</a>
-      <span class="text-zinc-700 mx-2">&middot;</span>
-      <a href="/" class="text-sm text-zinc-400 hover:text-zinc-100 underline">Kembali ke beranda</a>
+    <div style="margin-top:24px; text-align:center">
+      <a href="/cek" style="color:var(--m3-primary); text-decoration:none; font-size:14px; line-height:20px; font-weight:500">Cek sisa budget key</a>
+      <span style="color:var(--m3-outline-variant); margin:0 8px">&middot;</span>
+      <a href="/" style="color:var(--m3-primary); text-decoration:none; font-size:14px; line-height:20px; font-weight:500">Kembali ke beranda</a>
     </div>
   </div>
   {{end}}
 </div>
-<script>
-function copyText(t) {
-  if (navigator.clipboard) { navigator.clipboard.writeText(t); }
-}
-</script>
 {{end}}

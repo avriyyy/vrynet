@@ -1,89 +1,89 @@
 {{define "content"}}
-<div class="max-w-5xl mx-auto px-4 sm:px-6 py-10">
+<div class="m3-wrap" style="padding-top:40px; padding-bottom:16px">
   <div class="flex flex-wrap items-center justify-between gap-3">
     <div>
-      <h1 class="text-3xl font-extrabold tracking-tight">Admin Vrynet</h1>
-      <p class="mt-1 text-sm text-zinc-400">
-        Mode: {{if .IsLive}}<span class="font-semibold text-emerald-400">LIVE</span>{{else}}<span class="font-semibold text-amber-300">SANDBOX</span>{{end}}
-        &middot; Pembayaran: {{if .PaymentsEnabled}}<span class="text-emerald-400">aktif</span>{{else}}<span class="text-amber-300">belum aktif (API key belum diisi)</span>{{end}}
+      <h1 class="m3-headline">Admin Vrynet</h1>
+      <p class="m3-body-sm" style="margin-top:4px; color:var(--m3-on-surface-variant)">
+        Mode: {{if .IsLive}}<span class="m3-chip m3-chip--ok">Live</span>{{else}}<span class="m3-chip">Sandbox</span>{{end}}
+        &middot; Pembayaran: {{if .PaymentsEnabled}}<span style="color:var(--m3-primary); font-weight:500">aktif</span>{{else}}<span style="color:var(--m3-error)">belum aktif (API key belum diisi)</span>{{end}}
       </p>
     </div>
     <form method="POST" action="/admin/logout">
-      <button class="rounded-lg border border-zinc-700 px-4 py-2 text-sm hover:bg-zinc-800">Keluar</button>
+      <button class="m3-btn-outlined">Keluar</button>
     </form>
   </div>
 
   {{if .AdminMsg}}
-  <div class="mt-6 rounded-lg border border-emerald-400/30 bg-emerald-400/10 px-4 py-3 text-sm text-emerald-300">{{.AdminMsg}}</div>
+  <div role="status" style="margin-top:24px; border:1px solid var(--m3-outline-variant); background:var(--m3-primary-container); border-radius:12px; padding:12px 16px; font-size:14px; line-height:20px; color:var(--m3-on-primary-container)">{{.AdminMsg}}</div>
   {{end}}
   {{if .AdminErr}}
-  <div class="mt-6 rounded-lg border border-red-400/30 bg-red-400/10 px-4 py-3 text-sm text-red-300">{{.AdminErr}}</div>
+  <div role="alert" style="margin-top:24px; border:1px solid rgba(255,180,171,0.4); background:rgba(147,0,10,0.25); border-radius:12px; padding:12px 16px; font-size:14px; line-height:20px; color:var(--m3-error)">{{.AdminErr}}</div>
   {{end}}
 
-  <div class="mt-8 grid grid-cols-2 md:grid-cols-4 gap-4">
-    <div class="rounded-2xl border border-zinc-800 bg-zinc-900/60 p-5">
-      <p class="text-xs text-zinc-500">Paket terjual</p>
-      <p class="mt-1 text-2xl font-extrabold">{{.Sold}}</p>
+  <div class="grid grid-cols-2 md:grid-cols-4 gap-4" style="margin-top:32px">
+    <div class="m3-card" style="padding:20px">
+      <p class="m3-label-sm" style="color:var(--m3-on-surface-variant)">Paket terjual</p>
+      <p class="m3-title tnum" style="margin-top:4px">{{.Sold}}</p>
     </div>
-    <div class="rounded-2xl border border-zinc-800 bg-zinc-900/60 p-5">
-      <p class="text-xs text-zinc-500">Kredit terjual</p>
-      <p class="mt-1 text-2xl font-extrabold">${{printf "%.0f" .SoldUSD}}</p>
+    <div class="m3-card" style="padding:20px">
+      <p class="m3-label-sm" style="color:var(--m3-on-surface-variant)">Kredit terjual</p>
+      <p class="m3-title tnum" style="margin-top:4px">${{printf "%.0f" .SoldUSD}}</p>
     </div>
-    <div class="rounded-2xl border border-zinc-800 bg-zinc-900/60 p-5">
-      <p class="text-xs text-zinc-500">Paket aktif</p>
-      <p class="mt-1 text-2xl font-extrabold">{{len .Packages}}</p>
+    <div class="m3-card" style="padding:20px">
+      <p class="m3-label-sm" style="color:var(--m3-on-surface-variant)">Paket aktif</p>
+      <p class="m3-title tnum" style="margin-top:4px">{{len .Packages}}</p>
     </div>
-    <div class="rounded-2xl border border-zinc-800 bg-zinc-900/60 p-5">
-      <p class="text-xs text-zinc-500">Pendapatan kotor</p>
-      <p class="mt-1 text-2xl font-extrabold">{{formatIDR .Revenue}}</p>
+    <div class="m3-card" style="padding:20px">
+      <p class="m3-label-sm" style="color:var(--m3-on-surface-variant)">Pendapatan kotor</p>
+      <p class="m3-title tnum" style="margin-top:4px">{{formatIDR .Revenue}}</p>
     </div>
   </div>
 
   <!-- PAKET / MODELS -->
-  <div class="mt-10">
-    <h2 class="text-xl font-bold tracking-tight">Paket / Models</h2>
-    <p class="mt-1 text-sm text-zinc-400">Tambah model baru di sini — langsung tampil di katalog begitu dibuat. Nonaktifkan untuk menyembunyikan dari katalog tanpa menghapus.</p>
+  <div style="margin-top:40px">
+    <h2 class="m3-headline-sm">Paket / Models</h2>
+    <p class="m3-body-sm" style="margin-top:4px; color:var(--m3-on-surface-variant)">Tambah model baru di sini &mdash; langsung tampil di katalog begitu dibuat. Nonaktifkan untuk menyembunyikan dari katalog tanpa menghapus.</p>
     {{if .PkgError}}
-    <div class="mt-4 rounded-lg border border-red-400/30 bg-red-400/10 px-4 py-3 text-sm text-red-300">Gagal memuat paket: {{.PkgError}}</div>
+    <div role="alert" style="margin-top:16px; border:1px solid rgba(255,180,171,0.4); background:rgba(147,0,10,0.25); border-radius:12px; padding:12px 16px; font-size:14px; line-height:20px; color:var(--m3-error)">Gagal memuat paket: {{.PkgError}}</div>
     {{end}}
-    <div class="mt-4 rounded-2xl border border-zinc-800 overflow-hidden">
-      <div class="overflow-x-auto">
-        <table class="w-full text-sm">
+    <div class="m3-card" style="margin-top:16px; overflow:hidden">
+      <div style="overflow-x:auto">
+        <table class="m3-table">
           <thead>
-            <tr class="text-left text-xs text-zinc-500 border-b border-zinc-800">
-              <th class="px-5 py-3 font-medium">Paket</th>
-              <th class="px-5 py-3 font-medium">Model</th>
-              <th class="px-5 py-3 font-medium">Budget</th>
-              <th class="px-5 py-3 font-medium">Harga</th>
-              <th class="px-5 py-3 font-medium">Limit</th>
-              <th class="px-5 py-3 font-medium">Terjual</th>
-              <th class="px-5 py-3 font-medium">Status</th>
-              <th class="px-5 py-3 font-medium text-right">Aksi</th>
+            <tr>
+              <th>Paket</th>
+              <th>Model</th>
+              <th>Budget</th>
+              <th>Harga</th>
+              <th>Limit</th>
+              <th>Terjual</th>
+              <th>Status</th>
+              <th style="text-align:right">Aksi</th>
             </tr>
           </thead>
           <tbody>
             {{range .Packages}}
-            <tr class="border-b border-zinc-800/60 last:border-0 hover:bg-zinc-900/40">
-              <td class="px-5 py-3">
-                <span class="font-medium">{{.Name}}</span>
-                <span class="block font-mono text-xs text-zinc-500">{{.Slug}}</span>
-                {{if .Provider}}<span class="mt-1 inline-block text-[11px] font-semibold px-2 py-0.5 rounded-full bg-zinc-800 border border-zinc-700 text-zinc-300">{{.Provider}}</span>{{end}}
+            <tr>
+              <td>
+                <span style="font-weight:500">{{.Name}}</span>
+                <span class="m3-mono" style="display:block; font-size:12px; line-height:16px; color:var(--m3-on-surface-variant)">{{.Slug}}</span>
+                {{if .Provider}}<span class="m3-chip" style="margin-top:4px">{{.Provider}}</span>{{end}}
               </td>
-              <td class="px-5 py-3 font-mono text-xs text-zinc-300 max-w-[220px] break-all">{{.Model}}</td>
-              <td class="px-5 py-3 whitespace-nowrap">${{printf "%g" .BudgetUSD}}</td>
-              <td class="px-5 py-3 whitespace-nowrap">{{formatIDR .PriceIDR}}</td>
-              <td class="px-5 py-3 whitespace-nowrap text-zinc-400 text-xs">{{.RPMLimit}} RPM<br>{{.TPMLimit}} TPM</td>
-              <td class="px-5 py-3 whitespace-nowrap">{{.Sold}} / {{.PoolTotal}}</td>
-              <td class="px-5 py-3 whitespace-nowrap">
-                {{if .Active}}<span class="text-[11px] font-semibold px-2 py-0.5 rounded-full bg-emerald-400/15 text-emerald-300 border border-emerald-400/30">AKTIF</span>
-                {{else}}<span class="text-[11px] font-semibold px-2 py-0.5 rounded-full bg-zinc-400/15 text-zinc-300 border border-zinc-400/30">NONAKTIF</span>{{end}}
+              <td class="m3-mono" style="font-size:12px; color:var(--m3-on-surface-variant); max-width:220px; word-break:break-all">{{.Model}}</td>
+              <td class="tnum" style="white-space:nowrap">${{printf "%g" .BudgetUSD}}</td>
+              <td class="tnum" style="white-space:nowrap">{{formatIDR .PriceIDR}}</td>
+              <td class="tnum" style="white-space:nowrap; color:var(--m3-on-surface-variant); font-size:12px">{{.RPMLimit}} RPM<br>{{.TPMLimit}} TPM</td>
+              <td class="tnum" style="white-space:nowrap">{{.Sold}} / {{.PoolTotal}}</td>
+              <td style="white-space:nowrap">
+                {{if .Active}}<span class="m3-chip m3-chip--ok">Aktif</span>
+                {{else}}<span class="m3-chip">Nonaktif</span>{{end}}
               </td>
-              <td class="px-5 py-3 text-right whitespace-nowrap">
-                <button onclick="togglePackage({{.ID}}, {{if .Active}}false{{else}}true{{end}})" class="text-xs px-2.5 py-1.5 rounded-md border border-zinc-700 hover:bg-zinc-800">{{if .Active}}Nonaktifkan{{else}}Aktifkan{{end}}</button>
+              <td style="text-align:right; white-space:nowrap">
+                <button onclick="togglePackage({{.ID}}, {{if .Active}}false{{else}}true{{end}})" class="m3-btn-outlined m3-btn-sm">{{if .Active}}Nonaktifkan{{else}}Aktifkan{{end}}</button>
               </td>
             </tr>
             {{else}}
-            <tr><td colspan="8" class="px-5 py-8 text-center text-zinc-500">Belum ada paket.</td></tr>
+            <tr><td colspan="8" style="padding:32px 20px; text-align:center; color:var(--m3-on-surface-variant)">Belum ada paket.</td></tr>
             {{end}}
           </tbody>
         </table>
@@ -91,126 +91,145 @@
     </div>
 
     <!-- TAMBAH PAKET -->
-    <div class="mt-4 rounded-2xl border border-zinc-800 bg-zinc-900/40 p-5">
-      <h3 class="font-semibold text-sm">Tambah model baru</h3>
-      <p class="mt-1 text-xs text-zinc-500">Paket baru langsung aktif dan tampil di katalog. Pool limit = total budget $ yang boleh dijual untuk paket ini (mis. 99 = 33 paket x $3).</p>
-      <form method="POST" action="/admin/packages" class="mt-4 grid sm:grid-cols-2 gap-3">
+    <div class="m3-card-raised" style="margin-top:16px; padding:20px">
+      <h3 class="m3-title-sm">Tambah model baru</h3>
+      <p class="m3-body-sm" style="margin-top:4px; color:var(--m3-on-surface-variant)">Paket baru langsung aktif dan tampil di katalog. Pool limit = total budget $ yang boleh dijual untuk paket ini (mis. 99 = 33 paket x $3).</p>
+      <form method="POST" action="/admin/packages" class="grid sm:grid-cols-2 gap-4" style="margin-top:20px">
         <div>
-          <label class="block text-xs font-medium text-zinc-400 mb-1">Slug * <span class="text-zinc-600">(huruf kecil, contoh: llama-4-maverick)</span></label>
-          <input name="slug" required pattern="[a-z0-9]+(-[a-z0-9]+)*" placeholder="llama-4-maverick" class="w-full rounded-lg border border-zinc-700 bg-zinc-950 px-3 py-2.5 text-sm outline-none focus:border-zinc-400">
+          <div class="m3-field">
+            <input name="slug" required pattern="[a-z0-9]+(-[a-z0-9]+)*" placeholder=" " autocomplete="off">
+            <label>Slug *</label>
+          </div>
+          <p class="m3-field-msg">Huruf kecil, contoh: llama-4-maverick</p>
         </div>
         <div>
-          <label class="block text-xs font-medium text-zinc-400 mb-1">Nama paket *</label>
-          <input name="name" required placeholder="Llama 4 Maverick" class="w-full rounded-lg border border-zinc-700 bg-zinc-950 px-3 py-2.5 text-sm outline-none focus:border-zinc-400">
+          <div class="m3-field">
+            <input name="name" required placeholder=" " autocomplete="off">
+            <label>Nama paket *</label>
+          </div>
         </div>
         <div>
-          <label class="block text-xs font-medium text-zinc-400 mb-1">Provider</label>
-          <input name="provider" placeholder="Meta" class="w-full rounded-lg border border-zinc-700 bg-zinc-950 px-3 py-2.5 text-sm outline-none focus:border-zinc-400">
+          <div class="m3-field">
+            <input name="provider" placeholder=" " autocomplete="off">
+            <label>Provider</label>
+          </div>
         </div>
         <div>
-          <label class="block text-xs font-medium text-zinc-400 mb-1">Model (ID LiteLLM) *</label>
-          <input name="model" required placeholder="meta/llama-4-maverick" class="w-full rounded-lg border border-zinc-700 bg-zinc-950 px-3 py-2.5 text-sm font-mono outline-none focus:border-zinc-400">
+          <div class="m3-field">
+            <input name="model" required placeholder=" " autocomplete="off" class="m3-mono">
+            <label>Model (ID LiteLLM) *</label>
+          </div>
         </div>
         <div class="sm:col-span-2">
-          <label class="block text-xs font-medium text-zinc-400 mb-1">Deskripsi singkat</label>
-          <input name="description" placeholder="Model ... untuk ..." class="w-full rounded-lg border border-zinc-700 bg-zinc-950 px-3 py-2.5 text-sm outline-none focus:border-zinc-400">
+          <div class="m3-field">
+            <input name="description" placeholder=" " autocomplete="off">
+            <label>Deskripsi singkat</label>
+          </div>
         </div>
         <div>
-          <label class="block text-xs font-medium text-zinc-400 mb-1">Budget per key ($) *</label>
-          <input name="budget_usd" required type="number" min="0.1" step="0.1" value="3" class="w-full rounded-lg border border-zinc-700 bg-zinc-950 px-3 py-2.5 text-sm outline-none focus:border-zinc-400">
+          <div class="m3-field">
+            <input name="budget_usd" required type="number" min="0.1" step="0.1" value="3" placeholder=" ">
+            <label>Budget per key ($) *</label>
+          </div>
         </div>
         <div>
-          <label class="block text-xs font-medium text-zinc-400 mb-1">Harga (Rp) *</label>
-          <input name="price_idr" required type="number" min="1000" step="500" value="10000" class="w-full rounded-lg border border-zinc-700 bg-zinc-950 px-3 py-2.5 text-sm outline-none focus:border-zinc-400">
+          <div class="m3-field">
+            <input name="price_idr" required type="number" min="1000" step="500" value="10000" placeholder=" ">
+            <label>Harga (Rp) *</label>
+          </div>
         </div>
         <div>
-          <label class="block text-xs font-medium text-zinc-400 mb-1">RPM limit</label>
-          <input name="rpm_limit" type="number" min="1" value="60" class="w-full rounded-lg border border-zinc-700 bg-zinc-950 px-3 py-2.5 text-sm outline-none focus:border-zinc-400">
+          <div class="m3-field">
+            <input name="rpm_limit" type="number" min="1" value="60" placeholder=" ">
+            <label>RPM limit</label>
+          </div>
         </div>
         <div>
-          <label class="block text-xs font-medium text-zinc-400 mb-1">TPM limit</label>
-          <input name="tpm_limit" type="number" min="1000" step="1000" value="100000" class="w-full rounded-lg border border-zinc-700 bg-zinc-950 px-3 py-2.5 text-sm outline-none focus:border-zinc-400">
+          <div class="m3-field">
+            <input name="tpm_limit" type="number" min="1000" step="1000" value="100000" placeholder=" ">
+            <label>TPM limit</label>
+          </div>
         </div>
         <div class="sm:col-span-2">
-          <label class="block text-xs font-medium text-zinc-400 mb-1">Pool limit ($) * <span class="text-zinc-600">total budget yang boleh dijual untuk paket ini</span></label>
-          <input name="pool_limit_usd" required type="number" min="1" step="1" value="99" class="w-full rounded-lg border border-zinc-700 bg-zinc-950 px-3 py-2.5 text-sm outline-none focus:border-zinc-400">
+          <div class="m3-field">
+            <input name="pool_limit_usd" required type="number" min="1" step="1" value="99" placeholder=" ">
+            <label>Pool limit ($) *</label>
+          </div>
+          <p class="m3-field-msg">Total budget yang boleh dijual untuk paket ini.</p>
         </div>
         <div class="sm:col-span-2">
-          <button class="rounded-lg bg-white text-zinc-950 font-semibold text-sm px-5 py-2.5 hover:bg-zinc-200">Tambah paket</button>
+          <button class="m3-btn-filled">Tambah paket</button>
         </div>
       </form>
     </div>
   </div>
 
   {{if .ListError}}
-  <div class="mt-6 rounded-lg border border-red-400/30 bg-red-400/10 px-4 py-3 text-sm text-red-300">Gagal memuat daftar order: {{.ListError}}</div>
+  <div role="alert" style="margin-top:24px; border:1px solid rgba(255,180,171,0.4); background:rgba(147,0,10,0.25); border-radius:12px; padding:12px 16px; font-size:14px; line-height:20px; color:var(--m3-error)">Gagal memuat daftar order: {{.ListError}}</div>
   {{end}}
 
-  <div class="mt-10 rounded-2xl border border-zinc-800 overflow-hidden">
-    <div class="px-5 py-4 border-b border-zinc-800 flex items-center justify-between">
-      <h2 class="font-semibold">Order terbaru</h2>
-      <span class="text-xs text-zinc-500">Key tidak tampil di tabel; klik &ldquo;Lihat key&rdquo;.</span>
+  <div class="m3-card" style="margin-top:40px; overflow:hidden">
+    <div style="padding:16px 20px; border-bottom:1px solid var(--m3-outline-variant); display:flex; align-items:center; justify-content:space-between; gap:16px">
+      <h2 class="m3-title-sm">Order terbaru</h2>
+      <span class="m3-caption">Key tidak tampil di tabel; klik &ldquo;Lihat key&rdquo;.</span>
     </div>
-    <div class="overflow-x-auto">
-      <table class="w-full text-sm">
+    <div style="overflow-x:auto">
+      <table class="m3-table">
         <thead>
-          <tr class="text-left text-xs text-zinc-500 border-b border-zinc-800">
-            <th class="px-5 py-3 font-medium">Order</th>
-            <th class="px-5 py-3 font-medium">Paket</th>
-            <th class="px-5 py-3 font-medium">Email</th>
-            <th class="px-5 py-3 font-medium">Status</th>
-            <th class="px-5 py-3 font-medium">Dibuat</th>
-            <th class="px-5 py-3 font-medium">Alias key</th>
-            <th class="px-5 py-3 font-medium text-right">Aksi</th>
+          <tr>
+            <th>Order</th>
+            <th>Paket</th>
+            <th>Email</th>
+            <th>Status</th>
+            <th>Dibuat</th>
+            <th>Alias key</th>
+            <th style="text-align:right">Aksi</th>
           </tr>
         </thead>
         <tbody>
           {{range .Orders}}
-          <tr class="border-b border-zinc-800/60 last:border-0 hover:bg-zinc-900/40">
-            <td class="px-5 py-3 font-mono text-xs whitespace-nowrap">{{.OrderID}}</td>
-            <td class="px-5 py-3 text-zinc-300 max-w-[200px] truncate">{{if .PackageName}}{{.PackageName}}{{else}}-{{end}}</td>
-            <td class="px-5 py-3 text-zinc-300 max-w-[220px] truncate">{{.Email}}</td>
-            <td class="px-5 py-3 whitespace-nowrap">
-              {{if eq .Status "paid"}}<span class="text-[11px] font-semibold px-2 py-0.5 rounded-full bg-emerald-400/15 text-emerald-300 border border-emerald-400/30">PAID</span>
-              {{else if eq .Status "test_paid"}}<span class="text-[11px] font-semibold px-2 py-0.5 rounded-full bg-amber-400/15 text-amber-300 border border-amber-400/30">TEST</span>
-              {{else if eq .Status "failed"}}<span class="text-[11px] font-semibold px-2 py-0.5 rounded-full bg-red-400/15 text-red-300 border border-red-400/30">FAILED</span>
-              {{else}}<span class="text-[11px] font-semibold px-2 py-0.5 rounded-full bg-zinc-400/15 text-zinc-300 border border-zinc-400/30">PENDING</span>{{end}}
+          <tr>
+            <td class="m3-mono" style="font-size:12px; white-space:nowrap">{{.OrderID}}</td>
+            <td style="max-width:200px">{{if .PackageName}}{{.PackageName}}{{else}}-{{end}}</td>
+            <td style="max-width:220px; color:var(--m3-on-surface-variant)">{{.Email}}</td>
+            <td style="white-space:nowrap">
+              {{if eq .Status "paid"}}<span class="m3-chip m3-chip--ok">Paid</span>
+              {{else if eq .Status "test_paid"}}<span class="m3-chip">Test</span>
+              {{else if eq .Status "failed"}}<span class="m3-chip m3-chip--error">Failed</span>
+              {{else}}<span class="m3-chip">Pending</span>{{end}}
             </td>
-            <td class="px-5 py-3 text-zinc-400 whitespace-nowrap text-xs">{{formatWIB .CreatedAt}}</td>
-            <td class="px-5 py-3 font-mono text-xs text-zinc-400">{{if .LiteLLMKeyAlias}}{{.LiteLLMKeyAlias}}{{else}}-{{end}}</td>
-            <td class="px-5 py-3 text-right whitespace-nowrap">
+            <td style="white-space:nowrap; color:var(--m3-on-surface-variant); font-size:12px">{{formatWIB .CreatedAt}}</td>
+            <td class="m3-mono" style="font-size:12px; color:var(--m3-on-surface-variant)">{{if .LiteLLMKeyAlias}}{{.LiteLLMKeyAlias}}{{else}}-{{end}}</td>
+            <td style="text-align:right; white-space:nowrap">
               {{if or (eq .Status "paid") (eq .Status "test_paid")}}
-              <button onclick="showKey('{{.OrderID}}')" class="text-xs px-2.5 py-1.5 rounded-md border border-zinc-700 hover:bg-zinc-800">Lihat key</button>
+              <button onclick="showKey('{{.OrderID}}')" class="m3-btn-outlined m3-btn-sm">Lihat key</button>
               {{end}}
               {{if and (eq .Status "paid") (not .HasKey)}}
-              <button onclick="retryMint('{{.OrderID}}')" class="ml-1 text-xs px-2.5 py-1.5 rounded-md border border-amber-400/40 text-amber-300 hover:bg-amber-400/10">Mint ulang</button>
+              <button onclick="retryMint('{{.OrderID}}')" class="m3-btn-outlined m3-btn-sm" style="margin-left:4px; border-color:rgba(255,180,171,0.4); color:var(--m3-error)">Mint ulang</button>
               {{end}}
             </td>
           </tr>
           {{else}}
-          <tr><td colspan="7" class="px-5 py-8 text-center text-zinc-500">Belum ada order.</td></tr>
+          <tr><td colspan="7" style="padding:32px 20px; text-align:center; color:var(--m3-on-surface-variant)">Belum ada order.</td></tr>
           {{end}}
         </tbody>
       </table>
     </div>
   </div>
 
-  <div id="key-box" class="mt-6 hidden rounded-2xl border border-zinc-800 bg-zinc-900/60 p-5">
+  <div id="key-box" class="hidden m3-card" style="margin-top:24px; padding:20px">
     <div class="flex items-center justify-between gap-3">
-      <h3 class="font-semibold text-sm">Key order <span id="key-order" class="font-mono"></span></h3>
-      <button onclick="document.getElementById('key-box').classList.add('hidden')" class="text-xs px-2.5 py-1 rounded-md border border-zinc-700 hover:bg-zinc-800">Tutup</button>
+      <h3 class="m3-title-sm">Key order <span id="key-order" class="m3-mono"></span></h3>
+      <button onclick="document.getElementById('key-box').classList.add('hidden')" class="m3-btn-outlined m3-btn-sm">Tutup</button>
     </div>
-    <div class="mt-3 flex gap-2">
-      <code id="key-value" class="flex-1 font-mono text-xs sm:text-sm bg-zinc-950 border border-zinc-800 rounded-lg px-3 py-3 break-all"></code>
-      <button onclick="copyText(document.getElementById('key-value').innerText)" class="shrink-0 rounded-lg border border-zinc-700 px-3.5 text-sm hover:bg-zinc-800">Salin</button>
+    <div class="flex gap-2" style="margin-top:12px">
+      <code id="key-value" class="m3-mono" style="flex:1; min-width:0; background:var(--m3-surface-highest); border:1px solid var(--m3-outline-variant); border-radius:12px; padding:14px 16px; font-size:12px; line-height:20px; word-break:break-all"></code>
+      <button onclick="copyText(document.getElementById('key-value').innerText)" class="m3-btn-outlined" style="flex-shrink:0">Salin</button>
     </div>
-    <p id="key-note" class="mt-2 text-xs text-zinc-500"></p>
+    <p id="key-note" class="m3-caption" style="margin-top:8px"></p>
   </div>
 </div>
 <script>
-function copyText(t) {
-  if (navigator.clipboard) { navigator.clipboard.writeText(t); }
-}
 function showKey(orderId) {
   fetch("/admin/orders/" + encodeURIComponent(orderId) + "/key", { method: "POST" })
     .then(function (r) { return r.json(); })

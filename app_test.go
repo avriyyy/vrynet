@@ -562,7 +562,9 @@ func TestHomeRenders(t *testing.T) {
 		t.Fatalf("home status %d", rec.Code)
 	}
 	body := rec.Body.String()
-	for _, want := range []string{"Vrynet", "Models", "Muse Spark", "Rp10.000", "Meta", "Tentang Vrynet Cloud", "Hubungi kami", "/syarat-ketentuan", "/privasi", "/kontak"} {
+	for _, want := range []string{"Vrynet", "Models", "Muse Spark", "Rp10.000", "Meta", "Tentang Vrynet Cloud", "Hubungi kami", "/syarat-ketentuan", "/privasi", "/kontak",
+		// Penanda sistem M3 (DESIGN.md): token + komponen.
+		"Kredit API AI, sekali bayar.", "m3-btn-filled", "m3-field", "Roboto", "--m3-primary", "Bayar QRIS", "Key dikirim otomatis"} {
 		if !strings.Contains(body, want) {
 			t.Fatalf("home tidak mengandung %q", want)
 		}
@@ -570,6 +572,24 @@ func TestHomeRenders(t *testing.T) {
 	for _, banned := range []string{"SANDBOX", "SIMULASI", "Mode sandbox aktif"} {
 		if strings.Contains(body, banned) {
 			t.Fatalf("home masih mengandung %q", banned)
+		}
+	}
+}
+
+// TestPublicPagesNoSandbox: semua halaman publik tidak boleh mengandung
+// kata sandbox/SIMULASI (penanda itu hanya boleh di /admin).
+func TestPublicPagesNoSandbox(t *testing.T) {
+	app, _ := testApp(t, "sandbox")
+	for _, path := range []string{"/", "/cek", "/syarat-ketentuan", "/privasi", "/kontak", "/batal"} {
+		rec := httptest.NewRecorder()
+		req := httptest.NewRequest("GET", path, nil)
+		buildRouter(app).ServeHTTP(rec, req)
+		if rec.Code != 200 {
+			t.Fatalf("%s status %d", path, rec.Code)
+		}
+		body := rec.Body.String()
+		if strings.Contains(strings.ToLower(body), "sandbox") || strings.Contains(body, "SIMULASI") {
+			t.Fatalf("%s masih mengandung penanda sandbox", path)
 		}
 	}
 }
@@ -583,6 +603,8 @@ func TestStaticPages(t *testing.T) {
 		{"/syarat-ketentuan", "Syarat &amp; Ketentuan"},
 		{"/privasi", "Kebijakan Privasi"},
 		{"/kontak", "apriyudha307@gmail.com"},
+		{"/cek", "Cek Key"},
+		{"/cek", "m3-btn-filled"},
 	} {
 		rec := httptest.NewRecorder()
 		req := httptest.NewRequest("GET", tc.path, nil)
@@ -698,8 +720,8 @@ func TestBuyFlowSandbox(t *testing.T) {
 	rec = httptest.NewRecorder()
 	buildRouter(app).ServeHTTP(rec, req)
 	body := rec.Body.String()
-	if !strings.Contains(body, "sk-test-") || !strings.Contains(body, "TEST") {
-		t.Fatal("halaman sukses sandbox harus menampilkan key contoh berlabel TEST")
+	if !strings.Contains(body, "sk-test-") || !strings.Contains(body, "Key contoh") {
+		t.Fatal("halaman sukses sandbox harus menampilkan key contoh berlabel contoh")
 	}
 }
 

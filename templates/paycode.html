@@ -1,27 +1,22 @@
 {{define "content"}}
-<div class="max-w-xl mx-auto px-4 sm:px-6 py-14">
-  <div class="rounded-2xl border border-zinc-800 bg-zinc-900/60 p-6 sm:p-8 text-center">
-    <h1 class="text-2xl font-bold">Bayar dengan QRIS</h1>
-    <p class="mt-2 text-sm text-zinc-400">Order <span class="font-mono text-zinc-200">{{.OrderID}}</span> &middot; {{formatIDR .AmountIDR}}. Buka e-wallet / mobile banking, lalu tempel kode QRIS di bawah.</p>
+<div class="m3-wrap" style="max-width:640px; padding-top:56px; padding-bottom:16px">
+  <div class="m3-card" style="padding:32px; text-align:center">
+    <h1 class="m3-headline-sm">Bayar dengan QRIS</h1>
+    <p class="m3-body-sm" style="margin-top:8px; color:var(--m3-on-surface-variant)">Order <span class="m3-mono" style="color:var(--m3-on-surface)">{{.OrderID}}</span> &middot; <span class="tnum">{{formatIDR .AmountIDR}}</span>. Buka e-wallet / mobile banking, lalu tempel kode QRIS di bawah.</p>
     {{if .QRCodeURL}}
-    <img src="{{.QRCodeURL}}" alt="Kode QRIS" class="mx-auto mt-6 w-56 h-56 rounded-xl border border-zinc-800 bg-white p-2">
+    <img src="{{.QRCodeURL}}" alt="Kode QRIS" style="margin:24px auto 0; width:224px; height:224px; border-radius:12px; border:1px solid var(--m3-outline-variant); background:#ffffff; padding:8px">
     {{end}}
     {{if .PaymentCode}}
-    <div class="mt-6 text-left">
-      <label class="block text-sm font-medium text-zinc-300 mb-1.5">Kode pembayaran (QRIS)</label>
+    <div style="margin-top:24px; text-align:left">
+      <label class="m3-label" style="display:block; margin-bottom:8px">Kode pembayaran (QRIS)</label>
       <div class="flex gap-2">
-        <code id="pay-code" class="flex-1 font-mono text-xs bg-zinc-950 border border-zinc-800 rounded-lg px-3 py-3 break-all text-zinc-100">{{.PaymentCode}}</code>
-        <button onclick="copyText(document.getElementById('pay-code').innerText)" class="shrink-0 rounded-lg border border-zinc-700 px-3.5 text-sm hover:bg-zinc-800">Salin</button>
+        <code id="pay-code" class="m3-mono" style="flex:1; min-width:0; background:var(--m3-surface-highest); border:1px solid var(--m3-outline-variant); border-radius:12px; padding:14px 16px; font-size:12px; line-height:20px; word-break:break-all; color:var(--m3-on-surface)">{{.PaymentCode}}</code>
+        <button onclick="copyText(document.getElementById('pay-code').innerText)" class="m3-btn-outlined" style="flex-shrink:0">Salin</button>
       </div>
     </div>
     {{end}}
-    <p class="mt-6 text-xs text-zinc-500">Setelah bayar, key tampil otomatis di halaman sukses.</p>
-    <a href="/sukses?order={{.OrderID}}" class="mt-4 inline-block rounded-lg bg-white text-zinc-950 font-semibold text-sm px-5 py-2.5">Cek status order</a>
+    <p class="m3-caption" style="margin-top:24px">Setelah bayar, key tampil otomatis di halaman sukses.</p>
+    <a href="/sukses?order={{.OrderID}}" class="m3-btn-filled" style="margin-top:16px">Cek status order</a>
   </div>
 </div>
-<script>
-function copyText(t) {
-  if (navigator.clipboard) { navigator.clipboard.writeText(t); }
-}
-</script>
 {{end}}

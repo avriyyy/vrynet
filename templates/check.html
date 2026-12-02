@@ -1,20 +1,21 @@
 {{define "content"}}
-<div class="max-w-xl mx-auto px-4 sm:px-6 py-14">
-  <h1 class="text-3xl font-extrabold tracking-tight">Cek Key</h1>
-  <p class="mt-2 text-sm text-zinc-400">Tempel API key Vrynet kamu untuk melihat sisa budget dan model yang diizinkan.</p>
+<div class="m3-wrap" style="max-width:640px; padding-top:56px; padding-bottom:16px">
+  <h1 class="m3-headline">Cek Key</h1>
+  <p class="m3-body" style="margin-top:12px; color:var(--m3-on-surface-variant)">Tempel API key Vrynet kamu untuk melihat sisa budget dan model yang diizinkan.</p>
 
-  <div class="mt-8 rounded-2xl border border-zinc-800 bg-zinc-900/60 p-6">
-    <label for="key-input" class="block text-sm font-medium text-zinc-300 mb-1.5">API key</label>
-    <div class="flex gap-2">
-      <input id="key-input" type="password" autocomplete="off" placeholder="sk-..."
-        class="flex-1 min-w-0 rounded-lg border border-zinc-700 bg-zinc-950 px-3.5 py-2.5 text-sm font-mono outline-none focus:border-zinc-400">
-      <button onclick="toggleShow()" class="shrink-0 rounded-lg border border-zinc-700 px-3 text-sm hover:bg-zinc-800">Lihat</button>
+  <div class="m3-card" style="margin-top:32px; padding:24px">
+    <div class="flex gap-2 items-end">
+      <div class="m3-field" style="flex:1; min-width:0">
+        <input id="key-input" type="password" autocomplete="off" placeholder=" " class="m3-mono">
+        <label for="key-input">API key</label>
+      </div>
+      <button onclick="toggleShow()" class="m3-btn-text" style="flex-shrink:0">Lihat</button>
     </div>
-    <button onclick="checkKey()" class="mt-4 w-full rounded-lg bg-white text-zinc-950 font-semibold text-sm px-4 py-3 hover:bg-zinc-200">Cek sisa budget</button>
-    <div id="result" class="mt-5 hidden"></div>
+    <button onclick="checkKey()" class="m3-btn-filled" style="width:100%; margin-top:20px; height:48px">Cek sisa budget</button>
+    <div id="result" class="hidden" style="margin-top:20px"></div>
   </div>
 
-  <p class="mt-4 text-xs text-zinc-500">Key hanya dikirim ke LiteLLM untuk pengecekan dan tidak disimpan di server ini.</p>
+  <p class="m3-caption" style="margin-top:16px">Key hanya dikirim ke LiteLLM untuk pengecekan dan tidak disimpan di server ini.</p>
 </div>
 <script>
 function toggleShow() {
@@ -24,16 +25,19 @@ function toggleShow() {
 function fmtUSD(n) {
   return "$" + Number(n).toFixed(2);
 }
+function errBox(msg) {
+  return '<div role="alert" style="border:1px solid rgba(255,180,171,0.4); background:rgba(147,0,10,0.25); border-radius:12px; padding:12px 16px; font-size:14px; line-height:20px; color:var(--m3-error)">' + esc(msg) + '</div>';
+}
 function checkKey() {
   var key = document.getElementById("key-input").value.trim();
   var box = document.getElementById("result");
   if (!key) {
     box.classList.remove("hidden");
-    box.innerHTML = '<div class="rounded-lg border border-red-400/30 bg-red-400/10 px-4 py-3 text-sm text-red-300">Tempel dulu API key-nya.</div>';
+    box.innerHTML = errBox("Tempel dulu API key-nya.");
     return;
   }
   box.classList.remove("hidden");
-  box.innerHTML = '<p class="text-sm text-zinc-400">Mengecek...</p>';
+  box.innerHTML = '<p style="font-size:14px; line-height:20px; color:var(--m3-on-surface-variant)">Mengecek...</p>';
   fetch("/api/keyinfo", {
     method: "POST",
     headers: { "Content-Type": "application/json" },
@@ -42,22 +46,22 @@ function checkKey() {
     .then(function (r) { return r.json(); })
     .then(function (d) {
       if (!d.ok) {
-        box.innerHTML = '<div class="rounded-lg border border-red-400/30 bg-red-400/10 px-4 py-3 text-sm text-red-300">' + esc(d.error || "Gagal mengecek key.") + '</div>';
+        box.innerHTML = errBox(d.error || "Gagal mengecek key.");
         return;
       }
       var pct = d.max_budget > 0 ? Math.max(0, Math.min(100, (d.remaining / d.max_budget) * 100)) : 0;
-      var models = (d.models || []).map(function (m) { return "<code class='font-mono text-xs bg-zinc-950 border border-zinc-800 rounded px-1.5 py-0.5'>" + esc(m) + "</code>"; }).join(" ");
+      var models = (d.models || []).map(function (m) { return "<code class='m3-mono' style='font-size:12px; background:var(--m3-surface-lowest); border:1px solid var(--m3-outline-variant); border-radius:4px; padding:2px 6px; word-break:break-all'>" + esc(m) + "</code>"; }).join(" ");
       box.innerHTML =
-        '<div class="rounded-xl border border-zinc-800 bg-zinc-950 p-4 space-y-3 text-sm">' +
-        (d.alias ? '<p><span class="text-zinc-500">Alias:</span> <span class="font-medium">' + esc(d.alias) + '</span></p>' : '') +
-        '<p><span class="text-zinc-500">Sisa budget:</span> <span class="font-semibold text-emerald-400">' + fmtUSD(d.remaining) + '</span> <span class="text-zinc-500">dari ' + fmtUSD(d.max_budget) + ' (terpakai ' + fmtUSD(d.spend) + ')</span></p>' +
-        '<div class="h-2 rounded-full bg-zinc-800 overflow-hidden"><div class="h-full bg-emerald-400" style="width:' + pct + '%"></div></div>' +
-        '<p><span class="text-zinc-500">Model diizinkan:</span><br>' + (models || '<span class="text-zinc-500">-</span>') + '</p>' +
-        (d.expires ? '<p><span class="text-zinc-500">Kadaluarsa:</span> ' + esc(d.expires) + '</p>' : '') +
+        '<div style="background:var(--m3-surface-high); border-radius:12px; padding:16px 20px; display:grid; gap:12px; font-size:14px; line-height:20px">' +
+        (d.alias ? '<p><span style="color:var(--m3-on-surface-variant)">Alias:</span> <span style="font-weight:500">' + esc(d.alias) + '</span></p>' : '') +
+        '<p><span style="color:var(--m3-on-surface-variant)">Sisa budget:</span> <span class="tnum" style="font-weight:500; color:var(--m3-primary)">' + fmtUSD(d.remaining) + '</span> <span style="color:var(--m3-on-surface-variant)">dari <span class="tnum">' + fmtUSD(d.max_budget) + '</span> (terpakai <span class="tnum">' + fmtUSD(d.spend) + '</span>)</span></p>' +
+        '<div style="height:8px; border-radius:999px; background:var(--m3-surface-highest); overflow:hidden"><div style="height:100%; background:var(--m3-primary); width:' + pct + '%"></div></div>' +
+        '<p><span style="color:var(--m3-on-surface-variant)">Model diizinkan:</span><br>' + (models || '<span style="color:var(--m3-on-surface-variant)">-</span>') + '</p>' +
+        (d.expires ? '<p><span style="color:var(--m3-on-surface-variant)">Kadaluarsa:</span> ' + esc(d.expires) + '</p>' : '') +
         '</div>';
     })
     .catch(function () {
-      box.innerHTML = '<div class="rounded-lg border border-red-400/30 bg-red-400/10 px-4 py-3 text-sm text-red-300">Tidak bisa menghubungi server. Coba lagi.</div>';
+      box.innerHTML = errBox("Tidak bisa menghubungi server. Coba lagi.");
     });
 }
 function esc(s) {
