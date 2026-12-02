@@ -1,107 +1,171 @@
 {{define "content"}}
-<div class="m3-wrap" style="padding-top:56px; padding-bottom:16px">
+<!-- HERO -->
+<section>
+  <div class="m3-wrap" style="padding-top:56px; padding-bottom:64px">
+    <div class="m3-hero-grid">
+      <div>
+        <span class="m3-chip">Sekali bayar &middot; Tanpa langganan</span>
+        <h1 class="m3-display" style="margin-top:20px">Kredit API AI, sekali bayar.</h1>
+        <p class="m3-body" style="margin-top:16px; max-width:520px; color:var(--m3-on-surface-variant)">
+          Pilih model, bayar QRIS, API key langsung tampil. Satu endpoint OpenAI-compatible
+          untuk semua model, tanpa langganan.
+        </p>
+        <div style="display:flex; flex-wrap:wrap; gap:12px; margin-top:28px">
+          {{if .Example}}
+          <a href="#hero-beli" class="m3-btn-filled" style="height:48px">Beli {{formatIDR .Example.PriceIDR}}</a>
+          {{else}}
+          <a href="#models" class="m3-btn-filled" style="height:48px">Lihat model</a>
+          {{end}}
+          <a href="#models" class="m3-btn-text" style="height:48px">Lihat semua model</a>
+        </div>
+        <div class="m3-trust" aria-label="Cara bayar dan pengiriman">
+          <span>Bayar QRIS</span>
+          <span>Diproses SumoPod</span>
+          <span>Key dikirim otomatis</span>
+        </div>
 
-  <!-- HERO -->
-  <section>
-    <h1 class="m3-display" style="max-width:640px">Kredit API AI, sekali bayar.</h1>
-    <p class="m3-body" style="margin-top:16px; max-width:640px; color:var(--m3-on-surface-variant)">
-      Pilih model, bayar QRIS, API key langsung tampil. Satu endpoint OpenAI-compatible
-      untuk semua model, tanpa langganan.
-    </p>
-    <div class="m3-trust" aria-label="Cara bayar dan pengiriman">
-      <span>Bayar QRIS</span>
-      <span>Diproses SumoPod</span>
-      <span>Key dikirim otomatis</span>
-    </div>
-
-    {{if .Error}}
-    <div role="alert" style="margin-top:24px; max-width:640px; border:1px solid rgba(255,180,171,0.4); background:rgba(147,0,10,0.25); border-radius:12px; padding:16px 20px; font-size:14px; line-height:20px; color:var(--m3-error)">{{.Error}}</div>
-    {{end}}
-    {{if not .PaymentsEnabled}}
-    <div style="margin-top:24px; max-width:640px; border:1px solid rgba(255,180,171,0.4); background:rgba(147,0,10,0.25); border-radius:12px; padding:16px 20px; font-size:14px; line-height:20px; color:var(--m3-error)">Pembayaran belum aktif. Coba lagi nanti.</div>
-    {{end}}
-  </section>
-
-  <!-- KATALOG MODEL -->
-  <section id="models" style="margin-top:56px">
-    <h2 class="m3-headline-sm">Models</h2>
-    <p class="m3-body-sm" style="margin-top:8px; color:var(--m3-on-surface-variant)">Harga sekali bayar per paket. Key hanya berlaku untuk model paketnya, budget adalah hard cap.</p>
-
-    <div class="m3-card" style="margin-top:24px; overflow:hidden">
-      <div class="hidden md:grid" style="grid-template-columns: 5fr 2fr 2fr 2fr 1fr; gap:12px; padding:12px 20px; border-bottom:1px solid var(--m3-outline-variant); background:var(--m3-surface-low)">
-        <div class="m3-label-sm" style="color:var(--m3-on-surface-variant)">Model</div>
-        <div class="m3-label-sm" style="color:var(--m3-on-surface-variant)">Budget</div>
-        <div class="m3-label-sm" style="color:var(--m3-on-surface-variant)">Harga</div>
-        <div class="m3-label-sm" style="color:var(--m3-on-surface-variant)">Limit</div>
-        <div class="m3-label-sm" style="color:var(--m3-on-surface-variant); text-align:right">Stok</div>
+        {{if .Error}}
+        <div role="alert" style="margin-top:24px; border:1px solid rgba(255,180,171,0.4); background:rgba(147,0,10,0.25); border-radius:12px; padding:16px 20px; font-size:14px; line-height:20px; color:var(--m3-error)">{{.Error}}</div>
+        {{end}}
+        {{if not .PaymentsEnabled}}
+        <div style="margin-top:24px; border:1px solid rgba(255,180,171,0.4); background:rgba(147,0,10,0.25); border-radius:12px; padding:16px 20px; font-size:14px; line-height:20px; color:var(--m3-error)">Pembayaran belum aktif. Coba lagi nanti.</div>
+        {{end}}
       </div>
 
-      {{range .Packages}}
-      <div style="border-bottom:1px solid var(--m3-outline-variant)">
-        <button onclick="toggleModel('{{.Slug}}')" aria-expanded="false" id="btn-{{.Slug}}" style="width:100%; text-align:left; background:none; border:0; padding:16px 20px; cursor:pointer; color:inherit; font:inherit">
-          <div class="grid md:grid-cols-12 gap-2 md:gap-3 md:items-center">
-            <div class="md:col-span-5 min-w-0">
-              <div class="flex items-center gap-2 flex-wrap">
-                {{if .Provider}}<span class="m3-chip">{{.Provider}}</span>{{end}}
-                <span class="m3-title-sm">{{.Name}}</span>
-                {{if eq .Remaining 0}}<span class="m3-chip m3-chip--error">Habis</span>{{end}}
-              </div>
-              <p class="m3-mono" style="margin-top:4px; font-size:12px; line-height:16px; color:var(--m3-on-surface-variant); overflow:hidden; text-overflow:ellipsis; white-space:nowrap">{{.Model}}</p>
-              {{if .Description}}<p class="m3-body-sm md:hidden" style="margin-top:4px; color:var(--m3-on-surface-variant)">{{.Description}}</p>{{end}}
-            </div>
-            <div class="md:col-span-2 m3-body-sm"><span class="md:hidden" style="color:var(--m3-on-surface-variant)">Budget: </span><span class="tnum" style="font-weight:500">${{printf "%g" .BudgetUSD}}</span> <span style="color:var(--m3-on-surface-variant); font-size:12px">hard cap</span></div>
-            <div class="md:col-span-2 m3-body-sm"><span class="md:hidden" style="color:var(--m3-on-surface-variant)">Harga: </span><span class="tnum" style="font-weight:500">{{formatIDR .PriceIDR}}</span></div>
-            <div class="md:col-span-2 m3-body-sm" style="color:var(--m3-on-surface-variant)"><span class="md:hidden">Limit: </span><span class="tnum">{{.RPMLimit}} RPM &middot; {{.TPMLimit}} TPM</span></div>
-            <div class="md:col-span-1 m3-body-sm md:text-right">
-              {{if $.StockUnknown}}<span style="color:var(--m3-on-surface-variant)">-</span>
-              {{else if eq .Remaining 0}}<span class="tnum" style="color:var(--m3-error); font-weight:500">0</span>
-              {{else}}<span class="tnum" style="color:var(--m3-primary); font-weight:500">{{.Remaining}}</span> <span style="color:var(--m3-on-surface-variant); font-size:12px">/ {{.PoolTotal}}</span>{{end}}
-              <span id="chev-{{.Slug}}" class="chev inline-block" style="margin-left:8px; color:var(--m3-on-surface-variant); font-size:12px">&#9660;</span>
-            </div>
-          </div>
-        </button>
+      <!-- KARTU PRODUK HERO -->
+      {{if .Example}}
+      {{with .Example}}
+      <div class="m3-hero-card" id="hero-beli">
+        <div class="flex items-center gap-2 flex-wrap">
+          {{if .Provider}}<span class="m3-chip">{{.Provider}}</span>{{end}}
+          <span class="m3-title-sm">{{.Name}}</span>
+          {{if eq .Remaining 0}}<span class="m3-chip m3-chip--error">Habis</span>{{end}}
+        </div>
+        <p class="m3-mono" style="margin-top:4px; font-size:12px; line-height:16px; color:var(--m3-on-surface-variant)">{{.Model}}</p>
+        {{if .Description}}<p class="m3-body-sm" style="margin-top:8px; color:var(--m3-on-surface-variant)">{{.Description}}</p>{{end}}
 
-        <!-- DETAIL MODEL -->
-        <div id="detail-{{.Slug}}" class="hidden" style="border-top:1px solid var(--m3-outline-variant); background:var(--m3-surface-low); padding:20px">
-          {{if .Description}}<p class="m3-body-sm" style="color:var(--m3-on-surface-variant); max-width:640px">{{.Description}}</p>{{end}}
-          <div class="grid md:grid-cols-2 gap-4" style="margin-top:16px">
-            <div class="m3-card-raised" style="padding:16px">
+        <div class="tnum m3-price" style="margin-top:20px">{{formatIDR .PriceIDR}}</div>
+        <p class="m3-caption" style="margin-top:4px">sekali bayar &middot; tanpa langganan</p>
+
+        <div class="m3-spec">
+          <div class="m3-spec-row">
+            <span class="m3-spec-label">Budget</span>
+            <span class="m3-spec-value"><span class="tnum" style="font-weight:500">${{printf "%g" .BudgetUSD}}</span> <span style="color:var(--m3-on-surface-variant); font-size:12px">hard cap</span></span>
+          </div>
+          <div class="m3-spec-row">
+            <span class="m3-spec-label">Limit</span>
+            <span class="m3-spec-value tnum">{{.RPMLimit}} RPM &middot; {{formatNum .TPMLimit}} TPM</span>
+          </div>
+          <div class="m3-spec-row">
+            <span class="m3-spec-label">Stok</span>
+            <span class="m3-spec-value">
+              {{if $.StockUnknown}}<span style="color:var(--m3-on-surface-variant)">-</span>
+              {{else if eq .Remaining 0}}<span class="tnum" style="color:var(--m3-error); font-weight:500">Stok habis</span>
+              {{else}}<span class="tnum" style="color:var(--m3-primary); font-weight:500">{{.Remaining}}</span> <span style="color:var(--m3-on-surface-variant); font-size:12px">dari {{.PoolTotal}} tersedia</span>{{end}}
+            </span>
+          </div>
+        </div>
+
+        <form method="POST" action="/beli" style="margin-top:20px">
+          <input type="hidden" name="package" value="{{.Slug}}">
+          <div class="m3-field">
+            <input id="hero-email" name="email" type="email" required autocomplete="email" placeholder=" " value="{{if $.Email}}{{$.Email}}{{end}}">
+            <label for="hero-email">Email pembeli</label>
+          </div>
+          <p class="m3-field-msg">Key dan detail order dikirim ke email ini.</p>
+          <button type="submit" class="m3-btn-filled" style="width:100%; margin-top:16px; height:48px"
+            {{if or (not $.PaymentsEnabled) (and $.IsLive (eq .Remaining 0))}}disabled{{end}}>
+            {{if not $.PaymentsEnabled}}Pembayaran belum aktif{{else if and $.IsLive (eq .Remaining 0)}}Stok habis{{else}}Beli sekarang &middot; {{formatIDR .PriceIDR}}{{end}}
+          </button>
+          <p class="m3-caption" style="margin-top:12px; text-align:center">Bayar via QRIS (SumoPod). Fee QRIS 0,7% + Rp300 sudah termasuk di harga.</p>
+        </form>
+      </div>
+      {{end}}
+      {{else}}
+      <div class="m3-hero-card" id="hero-beli">
+        <p class="m3-body-sm" style="color:var(--m3-on-surface-variant)">Belum ada model yang tersedia saat ini.</p>
+      </div>
+      {{end}}
+    </div>
+  </div>
+</section>
+
+<!-- KATALOG MODEL -->
+<section id="models" class="m3-band m3-band-low" style="scroll-margin-top:64px">
+  <div class="m3-wrap">
+    <h2 class="m3-headline-sm">Models</h2>
+    <p class="m3-body-sm" style="margin-top:8px; max-width:640px; color:var(--m3-on-surface-variant)">Harga sekali bayar per paket. Key hanya berlaku untuk model paketnya, budget adalah hard cap.</p>
+
+    <div class="m3-pricing-grid" style="margin-top:24px">
+      {{range .Packages}}
+      <article class="m3-pricing-card">
+        <div class="flex items-center gap-2 flex-wrap">
+          {{if .Provider}}<span class="m3-chip">{{.Provider}}</span>{{end}}
+          {{if eq .Remaining 0}}<span class="m3-chip m3-chip--error">Habis</span>{{end}}
+        </div>
+        <h3 class="m3-title" style="margin-top:12px">{{.Name}}</h3>
+        <p class="m3-mono" style="margin-top:4px; font-size:12px; line-height:16px; color:var(--m3-on-surface-variant); word-break:break-all">{{.Model}}</p>
+        {{if .Description}}<p class="m3-body-sm" style="margin-top:8px; color:var(--m3-on-surface-variant)">{{.Description}}</p>{{end}}
+
+        <div class="tnum m3-price" style="margin-top:20px">{{formatIDR .PriceIDR}}</div>
+        <p class="m3-caption" style="margin-top:4px">sekali bayar &middot; tanpa langganan</p>
+
+        <div class="m3-spec">
+          <div class="m3-spec-row">
+            <span class="m3-spec-label">Budget</span>
+            <span class="m3-spec-value"><span class="tnum" style="font-weight:500">${{printf "%g" .BudgetUSD}}</span> <span style="color:var(--m3-on-surface-variant); font-size:12px">hard cap</span></span>
+          </div>
+          <div class="m3-spec-row">
+            <span class="m3-spec-label">Limit</span>
+            <span class="m3-spec-value tnum">{{.RPMLimit}} RPM &middot; {{formatNum .TPMLimit}} TPM</span>
+          </div>
+          <div class="m3-spec-row">
+            <span class="m3-spec-label">Stok</span>
+            <span class="m3-spec-value">
+              {{if $.StockUnknown}}<span style="color:var(--m3-on-surface-variant)">-</span>
+              {{else if eq .Remaining 0}}<span class="tnum" style="color:var(--m3-error); font-weight:500">Stok habis</span>
+              {{else}}<span class="tnum" style="color:var(--m3-primary); font-weight:500">{{.Remaining}}</span> <span style="color:var(--m3-on-surface-variant); font-size:12px">dari {{.PoolTotal}} tersedia</span>{{end}}
+            </span>
+          </div>
+        </div>
+
+        <form method="POST" action="/beli" style="margin-top:20px">
+          <input type="hidden" name="package" value="{{.Slug}}">
+          <div class="m3-field">
+            <input id="email-{{.Slug}}" name="email" type="email" required autocomplete="email" placeholder=" " value="{{if $.Email}}{{$.Email}}{{end}}">
+            <label for="email-{{.Slug}}">Email pembeli</label>
+          </div>
+          <p class="m3-field-msg">Key dan detail order dikirim ke email ini.</p>
+          <button type="submit" class="m3-btn-filled" style="width:100%; margin-top:16px; height:48px"
+            {{if or (not $.PaymentsEnabled) (and $.IsLive (eq .Remaining 0))}}disabled{{end}}>
+            {{if not $.PaymentsEnabled}}Pembayaran belum aktif{{else if and $.IsLive (eq .Remaining 0)}}Stok habis{{else}}Beli sekarang &middot; {{formatIDR .PriceIDR}}{{end}}
+          </button>
+          <p class="m3-caption" style="margin-top:12px; text-align:center">Bayar via QRIS (SumoPod). Fee QRIS 0,7% + Rp300 sudah termasuk di harga.</p>
+        </form>
+
+        <details class="m3-model-details">
+          <summary>Contoh pemakaian dan endpoint<span class="chev">&#9660;</span></summary>
+          <div style="padding-top:16px">
+            <div style="background:var(--m3-surface-lowest); border:1px solid var(--m3-outline-variant); border-radius:12px; padding:16px">
               <div class="flex items-center justify-between">
-                <h3 class="m3-title-sm">Endpoint</h3>
+                <h4 class="m3-title-sm">Endpoint</h4>
                 <button onclick="copyText('{{$.LiteLLMURL}}/v1')" class="m3-btn-outlined m3-btn-sm">Salin</button>
               </div>
-              <code class="m3-mono" style="display:block; margin-top:12px; background:var(--m3-surface-lowest); border:1px solid var(--m3-outline-variant); border-radius:12px; padding:10px 12px; font-size:12px; line-height:20px; color:var(--m3-on-surface-variant); word-break:break-all">{{$.LiteLLMURL}}/v1</code>
+              <code class="m3-mono" style="display:block; margin-top:12px; font-size:12px; line-height:20px; color:var(--m3-on-surface-variant); word-break:break-all">{{$.LiteLLMURL}}/v1</code>
               <div class="m3-body-sm" style="margin-top:12px; display:grid; gap:6px">
                 <p><span style="color:var(--m3-on-surface-variant)">Model:</span> <code class="m3-mono" style="font-size:12px">{{.Model}}</code></p>
                 <p><span style="color:var(--m3-on-surface-variant)">Header:</span> <code class="m3-mono" style="font-size:12px">Authorization: Bearer &lt;API key&gt;</code></p>
-                <p><span style="color:var(--m3-on-surface-variant)">Budget:</span> <span class="tnum">${{printf "%g" .BudgetUSD}} hard cap &middot; {{.RPMLimit}} RPM &middot; {{.TPMLimit}} TPM</span></p>
+                <p><span style="color:var(--m3-on-surface-variant)">Budget:</span> <span class="tnum">${{printf "%g" .BudgetUSD}} hard cap &middot; {{.RPMLimit}} RPM &middot; {{formatNum .TPMLimit}} TPM</span></p>
                 <p><span style="color:var(--m3-on-surface-variant)">Harga:</span> <span class="tnum" style="font-weight:500">{{formatIDR .PriceIDR}}</span> sekali bayar, tanpa langganan</p>
               </div>
             </div>
-            <div class="m3-card-raised" style="padding:16px">
-              <h3 class="m3-title-sm">Beli paket ini</h3>
-              <form method="POST" action="/beli" style="margin-top:16px">
-                <input type="hidden" name="package" value="{{.Slug}}">
-                <div class="m3-field">
-                  <input id="email-{{.Slug}}" name="email" type="email" required autocomplete="email" placeholder=" " value="{{if $.Email}}{{$.Email}}{{end}}">
-                  <label for="email-{{.Slug}}">Email pembeli</label>
-                </div>
-                <p class="m3-field-msg">Key dan detail order dikirim ke email ini.</p>
-                <button type="submit" class="m3-btn-filled" style="width:100%; margin-top:16px; height:48px"
-                  {{if or (not $.PaymentsEnabled) (and $.IsLive (eq .Remaining 0))}}disabled{{end}}>
-                  {{if not $.PaymentsEnabled}}Pembayaran belum aktif{{else if and $.IsLive (eq .Remaining 0)}}Stok habis{{else}}Beli sekarang &middot; {{formatIDR .PriceIDR}}{{end}}
-                </button>
-                <p class="m3-caption" style="margin-top:12px; text-align:center">Bayar via QRIS (SumoPod). Fee QRIS 0,7% + Rp300 sudah termasuk di harga.</p>
-              </form>
-            </div>
-          </div>
 
-          <div class="grid md:grid-cols-2 gap-4" style="margin-top:16px">
-            <div class="m3-card-raised" style="padding:16px">
-              <div class="flex items-center justify-between">
-                <h3 class="m3-title-sm">Contoh cURL</h3>
-                <button onclick="copyText(document.getElementById('curl-{{.Slug}}').innerText)" class="m3-btn-outlined m3-btn-sm">Salin</button>
-              </div>
+            <div class="grid md:grid-cols-2 gap-4" style="margin-top:16px">
+              <div style="background:var(--m3-surface-lowest); border:1px solid var(--m3-outline-variant); border-radius:12px; padding:16px">
+                <div class="flex items-center justify-between">
+                  <h4 class="m3-title-sm">Contoh cURL</h4>
+                  <button onclick="copyText(document.getElementById('curl-{{.Slug}}').innerText)" class="m3-btn-outlined m3-btn-sm">Salin</button>
+                </div>
 <pre id="curl-{{.Slug}}" class="m3-codeblock" style="margin-top:12px">curl {{$.LiteLLMURL}}/v1/chat/completions \
   -H "Authorization: Bearer sk-..." \
   -H "Content-Type: application/json" \
@@ -111,12 +175,12 @@
       "content": "Halo"}],
     "max_tokens": 1000
   }'</pre>
-            </div>
-            <div class="m3-card-raised" style="padding:16px">
-              <div class="flex items-center justify-between">
-                <h3 class="m3-title-sm">Contoh Python</h3>
-                <button onclick="copyText(document.getElementById('py-{{.Slug}}').innerText)" class="m3-btn-outlined m3-btn-sm">Salin</button>
               </div>
+              <div style="background:var(--m3-surface-lowest); border:1px solid var(--m3-outline-variant); border-radius:12px; padding:16px">
+                <div class="flex items-center justify-between">
+                  <h4 class="m3-title-sm">Contoh Python</h4>
+                  <button onclick="copyText(document.getElementById('py-{{.Slug}}').innerText)" class="m3-btn-outlined m3-btn-sm">Salin</button>
+                </div>
 <pre id="py-{{.Slug}}" class="m3-codeblock" style="margin-top:12px">from openai import OpenAI
 
 client = OpenAI(
@@ -129,33 +193,26 @@ resp = client.chat.completions.create(
     max_tokens=1000,
 )
 print(resp.choices[0].message.content)</pre>
+              </div>
             </div>
+            <p class="m3-caption" style="margin-top:12px">Tips: pakai max_tokens besar (1000+). Model reasoning memakai token penalaran yang ikut memakan jatah max_tokens.</p>
           </div>
-          <p class="m3-caption" style="margin-top:12px">Tips: pakai max_tokens besar (1000+). Model reasoning memakai token penalaran yang ikut memakan jatah max_tokens.</p>
-        </div>
-      </div>
+        </details>
+      </article>
       {{else}}
-      <div style="padding:40px 20px; text-align:center">
+      <div class="m3-pricing-card" style="text-align:center">
         <p class="m3-body-sm" style="color:var(--m3-on-surface-variant)">Belum ada model yang tersedia saat ini.</p>
       </div>
       {{end}}
     </div>
 
-    <p class="m3-body-sm" style="margin-top:16px; color:var(--m3-on-surface-variant)">Punya model yang mau dijual di sini? <a href="/kontak" style="color:var(--m3-primary); text-decoration:none">Hubungi kami</a>.</p>
-  </section>
+    <p class="m3-body-sm" style="margin-top:24px; color:var(--m3-on-surface-variant)">Punya model yang mau dijual di sini? <a href="/kontak" style="color:var(--m3-primary); text-decoration:none">Hubungi kami</a>.</p>
+  </div>
+</section>
 
-  <!-- TENTANG -->
-  <section style="margin-top:64px">
-    <h2 class="m3-headline-sm">Tentang Vrynet Cloud</h2>
-    <p class="m3-body" style="margin-top:12px; max-width:640px; color:var(--m3-on-surface-variant)">
-      Vrynet Cloud adalah toko kredit AI dan layanan digital berbasis cloud. Pilih model,
-      bayar dengan QRIS, dan API key langsung dikirim otomatis setelah pembayaran
-      terkonfirmasi. Sekali bayar, tanpa langganan.
-    </p>
-  </section>
-
-  <!-- CARA PAKAI -->
-  <section id="cara-pakai" style="margin-top:64px; scroll-margin-top:80px">
+<!-- CARA PAKAI -->
+<section id="cara-pakai" style="scroll-margin-top:80px">
+  <div class="m3-wrap" style="padding-top:64px; padding-bottom:64px">
     <h2 class="m3-headline-sm">Cara Pakai</h2>
     <p class="m3-body-sm" style="margin-top:8px; max-width:640px; color:var(--m3-on-surface-variant)">
       Semua model diakses lewat satu endpoint OpenAI-compatible. Key yang kamu beli hanya
@@ -163,26 +220,26 @@ print(resp.choices[0].message.content)</pre>
       <a href="/cek" style="color:var(--m3-primary); text-decoration:none">Cek Key</a>.
     </p>
 
-    <ol class="grid md:grid-cols-3 gap-8" style="margin-top:24px; list-style:none; padding:0">
-      <li>
-        <span style="display:inline-flex; align-items:center; justify-content:center; width:32px; height:32px; border-radius:999px; background:var(--m3-primary-container); color:var(--m3-on-primary-container); font-size:14px; line-height:20px; font-weight:500">1</span>
+    <ol class="grid md:grid-cols-3 gap-4" style="margin-top:24px; list-style:none; padding:0">
+      <li class="m3-step-card">
+        <div class="m3-step-num">1</div>
         <h3 class="m3-title-sm" style="margin-top:12px">Pilih model</h3>
         <p class="m3-body-sm" style="margin-top:4px; color:var(--m3-on-surface-variant)">Klik model di katalog, isi email, lalu bayar.</p>
       </li>
-      <li>
-        <span style="display:inline-flex; align-items:center; justify-content:center; width:32px; height:32px; border-radius:999px; background:var(--m3-primary-container); color:var(--m3-on-primary-container); font-size:14px; line-height:20px; font-weight:500">2</span>
+      <li class="m3-step-card">
+        <div class="m3-step-num">2</div>
         <h3 class="m3-title-sm" style="margin-top:12px">Bayar QRIS</h3>
         <p class="m3-body-sm" style="margin-top:4px; color:var(--m3-on-surface-variant)">Bayar lewat halaman SumoPod. Bisa dari semua e-wallet dan mobile banking yang mendukung QRIS.</p>
       </li>
-      <li>
-        <span style="display:inline-flex; align-items:center; justify-content:center; width:32px; height:32px; border-radius:999px; background:var(--m3-primary-container); color:var(--m3-on-primary-container); font-size:14px; line-height:20px; font-weight:500">3</span>
+      <li class="m3-step-card">
+        <div class="m3-step-num">3</div>
         <h3 class="m3-title-sm" style="margin-top:12px">Pakai key-nya</h3>
         <p class="m3-body-sm" style="margin-top:4px; color:var(--m3-on-surface-variant)">API key langsung tampil di halaman sukses. Simpan baik-baik, key hanya tampil 24 jam.</p>
       </li>
     </ol>
 
     {{if .Example}}
-    <div class="m3-card-raised" style="margin-top:24px; padding:20px">
+    <div class="m3-card-raised" style="margin-top:16px; padding:20px">
       <div class="flex items-center justify-between">
         <h3 class="m3-title-sm">Contoh cepat &mdash; {{.Example.Name}}</h3>
         <button onclick="copyText(document.getElementById('curl-quick').innerText)" class="m3-btn-outlined m3-btn-sm">Salin</button>
@@ -199,11 +256,20 @@ print(resp.choices[0].message.content)</pre>
       <p class="m3-caption" style="margin-top:12px">Ganti <code class="m3-mono" style="color:var(--m3-on-surface)">{{.Example.Model}}</code> dengan model paketmu. Endpoint: <code class="m3-mono" style="color:var(--m3-on-surface)">{{.LiteLLMURL}}/v1</code></p>
     </div>
     {{end}}
-  </section>
+  </div>
+</section>
 
-  <!-- FAQ -->
-  <section style="margin-top:64px">
-    <h2 class="m3-headline-sm">Pertanyaan umum</h2>
+<!-- TENTANG + FAQ -->
+<section class="m3-band m3-band-low">
+  <div class="m3-wrap">
+    <h2 class="m3-headline-sm">Tentang Vrynet Cloud</h2>
+    <p class="m3-body" style="margin-top:12px; max-width:640px; color:var(--m3-on-surface-variant)">
+      Vrynet Cloud adalah toko kredit AI dan layanan digital berbasis cloud. Pilih model,
+      bayar dengan QRIS, dan API key langsung dikirim otomatis setelah pembayaran
+      terkonfirmasi. Sekali bayar, tanpa langganan.
+    </p>
+
+    <h2 class="m3-headline-sm" style="margin-top:56px">Pertanyaan umum</h2>
     <div style="margin-top:24px">
       <details class="m3-faq">
         <summary>Apa yang saya dapat setelah beli?<span class="chev">&#9660;</span></summary>
@@ -230,18 +296,6 @@ print(resp.choices[0].message.content)</pre>
         <p class="m3-faq-body">Via QRIS di halaman pembayaran SumoPod. Bisa dari semua e-wallet dan mobile banking yang mendukung QRIS.</p>
       </details>
     </div>
-  </section>
-</div>
-
-<script>
-function toggleModel(slug) {
-  var el = document.getElementById("detail-" + slug);
-  var btn = document.getElementById("btn-" + slug);
-  var chev = document.getElementById("chev-" + slug);
-  if (!el) return;
-  var open = el.classList.toggle("hidden") === false;
-  if (btn) btn.setAttribute("aria-expanded", open ? "true" : "false");
-  if (chev) { chev.style.transform = open ? "rotate(180deg)" : ""; }
-}
-</script>
+  </div>
+</section>
 {{end}}

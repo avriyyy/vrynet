@@ -564,7 +564,10 @@ func TestHomeRenders(t *testing.T) {
 	body := rec.Body.String()
 	for _, want := range []string{"Vrynet", "Models", "Muse Spark", "Rp10.000", "Meta", "Tentang Vrynet Cloud", "Hubungi kami", "/syarat-ketentuan", "/privasi", "/kontak",
 		// Penanda sistem M3 (DESIGN.md): token + komponen.
-		"Kredit API AI, sekali bayar.", "m3-btn-filled", "m3-field", "Roboto", "--m3-primary", "Bayar QRIS", "Key dikirim otomatis"} {
+		"Kredit API AI, sekali bayar.", "m3-btn-filled", "m3-field", "Roboto", "--m3-primary", "Bayar QRIS", "Key dikirim otomatis",
+		// Penanda layout toko (DESIGN.md): harga besar, kartu harga, CTA hero,
+		// ribuan dipisah titik, form beli langsung terlihat.
+		"m3-price", "m3-pricing-card", "Beli Rp10.000", "Beli sekarang", "100.000 TPM", "sekali bayar"} {
 		if !strings.Contains(body, want) {
 			t.Fatalf("home tidak mengandung %q", want)
 		}
@@ -573,6 +576,28 @@ func TestHomeRenders(t *testing.T) {
 		if strings.Contains(body, banned) {
 			t.Fatalf("home masih mengandung %q", banned)
 		}
+	}
+}
+
+// TestHomeBuyFormsVisible: form beli harus langsung terlihat di kartu hero
+// DAN di kartu katalog — bukan tersembunyi di balik klik expand.
+func TestHomeBuyFormsVisible(t *testing.T) {
+	app, _ := testApp(t, "sandbox")
+	rec := httptest.NewRecorder()
+	req := httptest.NewRequest("GET", "/", nil)
+	buildRouter(app).ServeHTTP(rec, req)
+	if rec.Code != 200 {
+		t.Fatalf("home status %d", rec.Code)
+	}
+	body := rec.Body.String()
+	if n := strings.Count(body, `action="/beli"`); n < 2 {
+		t.Fatalf("form beli hanya muncul %d kali, mau >= 2 (hero + katalog)", n)
+	}
+	if strings.Contains(body, `id="detail-`) || strings.Contains(body, `class="hidden"`) {
+		t.Fatal("home masih memakai detail tersembunyi (pola tabel lama)")
+	}
+	if !strings.Contains(body, `id="hero-beli"`) {
+		t.Fatal("kartu produk hero tidak ada (id hero-beli)")
 	}
 }
 

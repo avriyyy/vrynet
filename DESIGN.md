@@ -72,15 +72,32 @@ drop shadow untuk meniru urutan.
   32px di header; favicon `/static/logo/favicon.svg`. Aset logo lain di
   `static/logo/`: logo-mark.svg (#0B57D0), logo-mark-white.svg,
   logo-icon.svg, logo-lockup.svg dan logo-lockup-light.svg.
+- Hero: dua kolom di desktop (kiri copy + CTA, kanan kartu produk), menumpuk
+  di mobile. Kiri: chip, headline display, subcopy, SATU tombol isi CTA
+  ("Beli Rp10.000") + satu tombol teks sekunder, lalu trust row. Kanan:
+  kartu produk menonjol (surface-container-high, sudut 16px) berisi nama
+  model, HARGA BESAR, spec list, dan form beli lengkap — produknya sendiri
+  adalah visual hero. Tidak boleh ada area kosong lebar di hero.
 - Tombol isi (filled): primary, tinggi 40px, padding horizontal 24px,
-  label-large, sudut penuh. Tombol lain: outlined (outline-variant) atau
-  text (tanpa fill). Jangan ada dua tombol isi dalam satu tampilan.
-- Field isi (filled text field): tinggi 56px, surface-container-highest,
-  sudut atas 4px, label mengambang, garis bawah 1px yang menebal saat fokus
-  dengan warna primary. Error memakai warna error untuk pesan dan garis.
-- Kartu katalog: outlined card (surface, garis outline-variant 1px, sudut
-  12px), baris model dengan nama, provider chip, budget, harga, limit,
-  stok. Detail model terbuka di bawah baris yang sama (bukan halaman baru).
+  label-large, sudut penuh. Satu tombol isi per kartu/section: CTA hero dan
+  tombol beli di tiap kartu harga masing-masing adalah aksi utama tempatnya;
+  jangan ada dua tombol isi bersebelahan dalam satu kartu. Tombol lain:
+  outlined (outline-variant) atau text (tanpa fill).
+- Kartu harga (katalog): satu kartu per model, surface-container, sudut
+  16px, padding 24px. Isi dari atas: chip provider, nama model, ID model
+  mono, HARGA BESAR (36px mobile / 40px desktop, tabular) + caption
+  "sekali bayar", spec list berbaris (Budget / Limit / Stok) dengan
+  pemisah, lalu FORM BELI (email + tombol isi full-width) yang LANGSUNG
+  TERLIHAT tanpa klik. Contoh pemakaian dan endpoint ada di dalam
+  <details> sekunder di bawah form, bukan syarat untuk membeli.
+- Angka: harga dan budget tabular. Ribuan dipisah titik: "100.000 TPM"
+  (helper template `formatNum`), bukan "100000 TPM". "$3 hard cap" ditulis
+  dengan spasi: angka tebal + "hard cap" kecil berwarna variant.
+- Ritme section: band berselang — hero di surface, katalog di
+  surface-container-low, cara pakai di surface, tentang + FAQ di
+  surface-container-low. Tiap band padding vertikal 64px.
+- Langkah cara pakai: 3 kartu tonal (surface-container-high, sudut 16px)
+  berjajar, masing-masing dengan angka besar (32px, primary) di atas judul.
 - Chip: sudut 4px, label-medium, untuk provider dan status (HABIS).
 - Snackbar: inverse-surface, untuk umpan balik "disalin".
 - Dialog/sheet: surface-container-high, sudut 28px atas, untuk konfirmasi.
@@ -89,6 +106,8 @@ drop shadow untuk meniru urutan.
 
 - Harga tampil besar dan tabular; fee QRIS dijelaskan sekali, kecil,
   di bawah tombol beli — bukan di mana-mana.
+- Hero menjual produknya langsung: kartu produk dengan harga besar dan form
+  beli ada di atas lipatan, CTA hero mengarah ke form itu.
 - Baris kepercayaan di bawah hero: QRIS · SumoPod · Key otomatis.
   Sekali saja, jangan diulang tiap section.
 - Alur beli: pilih model -> isi email -> bayar QRIS -> key tampil.
@@ -102,8 +121,8 @@ drop shadow untuk meniru urutan.
 - Tanpa gradient mesh, tanpa kartu identik berjajar dengan bayangan sama,
   tanpa label huruf kapital semua di atas setiap heading, tanpa "->" di
   akhir link, tanpa satu kata headline yang diwarnai berbeda.
-- Satu elemen yang diingat: katalog model tonal dengan harga tabular dan
-  satu tombol isi biru. Sisanya tenang dan disiplin.
+- Satu elemen yang diingat: kartu harga tonal dengan harga besar tabular
+  dan tombol beli yang langsung terlihat. Sisanya tenang dan disiplin.
 - Copy Bahasa Indonesia, kata kerja aktif, spesifik dan mudah dibaca.
   Satu elemen teks melakukan satu pekerjaan.
 

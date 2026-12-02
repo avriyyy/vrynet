@@ -106,6 +106,37 @@
   .m3-trust { display: flex; flex-wrap: wrap; gap: 8px 0; margin-top: 24px; font-size: 14px; line-height: 20px; font-weight: 500; color: var(--m3-on-surface-variant); }
   .m3-trust span:not(:last-child)::after { content: ""; display: inline-block; width: 4px; height: 4px; border-radius: 999px; background: var(--m3-outline); margin: 0 12px; vertical-align: middle; }
 
+  /* Hero dua kolom — kiri copy + CTA, kanan kartu produk */
+  .m3-hero-grid { display: grid; gap: 32px; align-items: start; }
+  @media (min-width: 768px) { .m3-hero-grid { grid-template-columns: 1.05fr 0.95fr; gap: 48px; align-items: center; } }
+  .m3-hero-card { background: var(--m3-surface-high); border-radius: 16px; padding: 24px; scroll-margin-top: 80px; }
+
+  /* Harga — angka paling dominan di kartu */
+  .m3-price { font-size: 36px; line-height: 44px; font-weight: 500; letter-spacing: 0; }
+  @media (min-width: 768px) { .m3-price { font-size: 40px; line-height: 48px; } }
+
+  /* Katalog — kartu harga, bukan tabel */
+  .m3-pricing-grid { display: grid; gap: 16px; grid-template-columns: repeat(auto-fit, minmax(300px, 1fr)); }
+  .m3-pricing-card { background: var(--m3-surface-container); border-radius: 16px; padding: 24px; }
+  .m3-spec { margin-top: 20px; }
+  .m3-spec-row { display: flex; justify-content: space-between; align-items: baseline; gap: 16px; padding: 10px 0; border-top: 1px solid var(--m3-outline-variant); font-size: 14px; line-height: 20px; }
+  .m3-spec-row:first-child { border-top: 0; padding-top: 0; }
+  .m3-spec-row .m3-spec-label { color: var(--m3-on-surface-variant); flex-shrink: 0; }
+  .m3-spec-row .m3-spec-value { color: var(--m3-on-surface); text-align: right; min-width: 0; }
+  .m3-model-details { border-top: 1px solid var(--m3-outline-variant); margin-top: 20px; }
+  .m3-model-details summary { list-style: none; cursor: pointer; display: flex; align-items: center; justify-content: space-between; gap: 16px; padding: 16px 0 0; font-size: 14px; line-height: 20px; font-weight: 500; color: var(--m3-primary); }
+  .m3-model-details summary::-webkit-details-marker { display: none; }
+  .m3-model-details .chev { transition: transform .2s ease; color: var(--m3-on-surface-variant); flex-shrink: 0; }
+  .m3-model-details[open ] > summary .chev { transform: rotate(180deg); }
+
+  /* Band section — ritme tonal berselang */
+  .m3-band { padding-top: 64px; padding-bottom: 64px; }
+  .m3-band-low { background: var(--m3-surface-low); }
+
+  /* Langkah cara pakai — kartu tonal dengan angka besar */
+  .m3-step-card { background: var(--m3-surface-high); border-radius: 16px; padding: 24px; }
+  .m3-step-num { font-size: 32px; line-height: 40px; font-weight: 500; color: var(--m3-primary); }
+
   /* FAQ */
   details.m3-faq { border: 1px solid var(--m3-outline-variant); border-radius: 12px; background: var(--m3-surface); }
   details.m3-faq + details.m3-faq { margin-top: 12px; }

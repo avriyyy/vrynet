@@ -204,6 +204,17 @@ func loadPageTemplates(wib *time.Location) (map[string]*template.Template, error
 			}
 			return "Rp" + out
 		},
+		"formatNum": func(n int) string {
+			s := fmt.Sprintf("%d", n)
+			out := ""
+			for i, c := range s {
+				if i > 0 && (len(s)-i)%3 == 0 {
+					out += "."
+				}
+				out += string(c)
+			}
+			return out
+		},
 		"mul": func(a, b int) int { return a * b },
 	}
 	pages := []string{"home", "success", "check", "admin_login", "admin", "error", "cancelled", "paycode", "syarat", "privasi", "kontak"}
