@@ -176,6 +176,16 @@
       <a href="/" class="m3-nav-link">Models</a>
       <a href="/#cara-pakai" class="m3-nav-link">Cara Pakai</a>
       <a href="/cek" class="m3-nav-link">Cek Key</a>
+      {{if .CurrentUserEmail}}
+      <a href="/dashboard" class="m3-nav-link">Dashboard</a>
+      <span class="m3-label-sm hidden md:inline-flex" style="color:var(--m3-on-surface-variant); padding:0 8px; max-width:220px; overflow:hidden; text-overflow:ellipsis; white-space:nowrap">{{.CurrentUserEmail}}</span>
+      <form method="POST" action="/keluar" style="display:inline-flex">
+        <input type="hidden" name="csrf" value="{{.CSRFToken}}">
+        <button type="submit" class="m3-nav-link" style="background:none; border:0; cursor:pointer; font:inherit">Keluar</button>
+      </form>
+      {{else}}
+      <a href="/masuk" class="m3-nav-link">Masuk</a>
+      {{end}}
       <a href="/admin" class="m3-nav-link">Admin</a>
     </nav>
   </div>

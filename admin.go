@@ -48,7 +48,7 @@ func (a *App) clearAdminCookie(w http.ResponseWriter) {
 
 func (a *App) handleAdmin(w http.ResponseWriter, r *http.Request) {
 	if !a.adminAuthed(r) {
-		a.renderPage(w, "admin_login", map[string]any{"Title": "Login Admin - Vrynet"})
+		a.renderPage(w, r, "admin_login", map[string]any{"Title": "Login Admin - Vrynet"})
 		return
 	}
 	pkgs, perr := a.store.ListPackages(r.Context(), false)
@@ -75,7 +75,7 @@ func (a *App) handleAdmin(w http.ResponseWriter, r *http.Request) {
 	if lerr != nil {
 		data["ListError"] = lerr.Error()
 	}
-	a.renderPage(w, "admin", data)
+	a.renderPage(w, r, "admin", data)
 }
 
 func errStr(err error) string {
@@ -171,7 +171,7 @@ func (a *App) handleAdminLogin(w http.ResponseWriter, r *http.Request) {
 	}
 	password := r.FormValue("password")
 	if a.cfg.AdminPassword == "" || password == "" || !hmac.Equal([]byte(password), []byte(a.cfg.AdminPassword)) {
-		a.renderPage(w, "admin_login", map[string]any{
+		a.renderPage(w, r, "admin_login", map[string]any{
 			"Title": "Login Admin - Vrynet",
 			"Error": "Password salah.",
 		})

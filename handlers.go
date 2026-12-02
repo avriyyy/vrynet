@@ -26,13 +26,13 @@ func (a *App) handleHome(w http.ResponseWriter, r *http.Request) {
 	if len(pkgs) > 0 {
 		data["Example"] = pkgs[0]
 	}
-	a.renderPage(w, "home", data)
+	a.renderPage(w, r, "home", data)
 }
 
 // handleBuy: buat order untuk paket yang dipilih lalu arahkan ke halaman bayar SumoPod.
 func (a *App) handleBuy(w http.ResponseWriter, r *http.Request) {
 	if err := r.ParseForm(); err != nil {
-		a.renderPage(w, "error", map[string]any{
+		a.renderPage(w, r, "error", map[string]any{
 			"Title": "Gagal", "Message": "Form tidak bisa dibaca. Coba lagi.",
 		})
 		return
@@ -47,7 +47,7 @@ func (a *App) handleBuy(w http.ResponseWriter, r *http.Request) {
 		if len(pkgs) > 0 {
 			data["Example"] = pkgs[0]
 		}
-		a.renderPage(w, "home", data)
+		a.renderPage(w, r, "home", data)
 	}
 	if !validEmail(email) {
 		homeErr("Masukkan alamat email yang valid.")
@@ -68,7 +68,7 @@ func (a *App) handleBuy(w http.ResponseWriter, r *http.Request) {
 	if a.cfg.IsLive() {
 		sold, err := a.store.CountSoldByPackage(ctx, pkg.ID)
 		if err != nil {
-			a.renderPage(w, "error", map[string]any{
+			a.renderPage(w, r, "error", map[string]any{
 				"Title": "Gagal", "Message": "Tidak bisa memeriksa stok. Coba lagi sebentar lagi.",
 			})
 			return
@@ -86,7 +86,7 @@ func (a *App) handleBuy(w http.ResponseWriter, r *http.Request) {
 		o.OrderID = orderID
 		if err := a.store.CreateOrder(ctx, o); err != nil {
 			log.Printf("create order gagal: %v", err)
-			a.renderPage(w, "error", map[string]any{
+			a.renderPage(w, r, "error", map[string]any{
 				"Title": "Gagal", "Message": "Tidak bisa membuat order. Coba lagi sebentar lagi.",
 			})
 			return
@@ -99,7 +99,7 @@ func (a *App) handleBuy(w http.ResponseWriter, r *http.Request) {
 	if err != nil {
 		_ = a.store.MarkFailed(ctx, orderID)
 		log.Printf("create payment %s gagal: %v", orderID, err)
-		a.renderPage(w, "error", map[string]any{
+		a.renderPage(w, r, "error", map[string]any{
 			"Title": "Gagal", "Message": "Tidak bisa membuat pembayaran: " + err.Error() + " Coba lagi sebentar lagi.",
 		})
 		return
@@ -112,7 +112,7 @@ func (a *App) handleBuy(w http.ResponseWriter, r *http.Request) {
 		return
 	}
 	// SumoPod hanya mengembalikan kode bayar: tampilkan halamannya.
-	a.renderPage(w, "paycode", map[string]any{
+	a.renderPage(w, r, "paycode", map[string]any{
 		"Title":       "Bayar dengan QRIS",
 		"OrderID":     orderID,
 		"PaymentCode": p.PaymentCode,
@@ -128,7 +128,7 @@ func (a *App) handleCancel(w http.ResponseWriter, r *http.Request) {
 	if orderID != "" {
 		_ = a.store.MarkFailed(r.Context(), orderID)
 	}
-	a.renderPage(w, "cancelled", map[string]any{
+	a.renderPage(w, r, "cancelled", map[string]any{
 		"Title":   "Pembayaran dibatalkan",
 		"OrderID": orderID,
 	})
@@ -148,14 +148,14 @@ type successView struct {
 func (a *App) handleSuccess(w http.ResponseWriter, r *http.Request) {
 	orderID := strings.TrimSpace(r.URL.Query().Get("order"))
 	if orderID == "" {
-		a.renderPage(w, "error", map[string]any{
+		a.renderPage(w, r, "error", map[string]any{
 			"Title": "Order tidak ditemukan", "Message": "Tidak ada nomor order di tautan ini.",
 		})
 		return
 	}
 	o, err := a.store.GetOrder(r.Context(), orderID)
 	if err != nil {
-		a.renderPage(w, "error", map[string]any{
+		a.renderPage(w, r, "error", map[string]any{
 			"Title": "Order tidak ditemukan", "Message": "Nomor order " + orderID + " tidak ditemukan.",
 		})
 		return
@@ -163,12 +163,12 @@ func (a *App) handleSuccess(w http.ResponseWriter, r *http.Request) {
 	view := &successView{Order: o}
 	switch o.Status {
 	case "pending":
-		a.renderPage(w, "success", map[string]any{
+		a.renderPage(w, r, "success", map[string]any{
 			"Title": "Menunggu pembayaran", "Order": o, "State": "pending",
 		})
 		return
 	case "failed":
-		a.renderPage(w, "success", map[string]any{
+		a.renderPage(w, r, "success", map[string]any{
 			"Title": "Pembayaran gagal", "Order": o, "State": "failed",
 		})
 		return
@@ -178,7 +178,7 @@ func (a *App) handleSuccess(w http.ResponseWriter, r *http.Request) {
 	view.IsTest = isTest
 	if o.PaidAt != nil && time.Since(*o.PaidAt) > 24*time.Hour {
 		view.Expired = true
-		a.renderPage(w, "success", map[string]any{
+		a.renderPage(w, r, "success", map[string]any{
 			"Title": "Masa tampil key habis", "Order": o, "State": "expired", "IsTest": isTest,
 		})
 		return
@@ -207,7 +207,7 @@ func (a *App) handleSuccess(w http.ResponseWriter, r *http.Request) {
 			key, err = a.decryptOrderKey(r.Context(), o.OrderID)
 			if err != nil {
 				log.Printf("dekripsi key %s gagal: %v", o.OrderID, err)
-				a.renderPage(w, "success", map[string]any{
+				a.renderPage(w, r, "success", map[string]any{
 					"Title": "Key belum tersedia", "Order": o, "State": "key_pending", "IsTest": isTest,
 				})
 				return
@@ -232,7 +232,7 @@ func (a *App) handleSuccess(w http.ResponseWriter, r *http.Request) {
 			data["Package"] = pkg
 		}
 	}
-	a.renderPage(w, "success", data)
+	a.renderPage(w, r, "success", data)
 }
 
 // handleOrderAPI: status order untuk polling halaman sukses. Tanpa key/email.
@@ -263,7 +263,7 @@ func writeJSON(w http.ResponseWriter, status int, v any) {
 
 // handleCheckPage: halaman cek key.
 func (a *App) handleCheckPage(w http.ResponseWriter, r *http.Request) {
-	a.renderPage(w, "check", map[string]any{"Title": "Cek Key - Vrynet"})
+	a.renderPage(w, r, "check", map[string]any{"Title": "Cek Key - Vrynet"})
 }
 
 // handleKeyInfo: POST {key} -> info budget dari LiteLLM /key/info.

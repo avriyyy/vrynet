@@ -1,0 +1,156 @@
+{{define "content"}}
+<div class="m3-wrap" style="padding-top:56px; padding-bottom:16px">
+  <h1 class="m3-headline-sm">Dashboard</h1>
+  <p class="m3-body-sm" style="margin-top:8px; color:var(--m3-on-surface-variant)">Masuk sebagai <span style="color:var(--m3-on-surface)">{{.User.Email}}</span></p>
+
+  {{if .Error}}
+  <div role="alert" style="margin-top:16px; max-width:640px; border:1px solid rgba(255,180,171,0.4); background:rgba(147,0,10,0.25); border-radius:12px; padding:12px 16px; font-size:14px; line-height:20px; color:var(--m3-error)">{{.Error}}</div>
+  {{end}}
+
+  <!-- RINGKASAN -->
+  <div class="grid md:grid-cols-3 gap-4" style="margin-top:24px">
+    <div class="m3-card-raised" style="padding:20px">
+      <p class="m3-label-sm" style="color:var(--m3-on-surface-variant)">Sisa kredit</p>
+      <p class="tnum" style="margin-top:8px; font-size:32px; line-height:40px; font-weight:500">${{printf "%.2f" .TotalRemaining}}</p>
+      <p class="m3-caption" style="margin-top:4px">dari semua key aktif</p>
+    </div>
+    <div class="m3-card-raised" style="padding:20px">
+      <p class="m3-label-sm" style="color:var(--m3-on-surface-variant)">Terpakai</p>
+      <p class="tnum" style="margin-top:8px; font-size:32px; line-height:40px; font-weight:500">${{printf "%.2f" .TotalSpent}}</p>
+      <p class="m3-caption" style="margin-top:4px">total spend semua key</p>
+    </div>
+    <div class="m3-card-raised" style="padding:20px">
+      <p class="m3-label-sm" style="color:var(--m3-on-surface-variant)">Key aktif</p>
+      <p class="tnum" style="margin-top:8px; font-size:32px; line-height:40px; font-weight:500">{{.ActiveKeys}}</p>
+      <p class="m3-caption" style="margin-top:4px">key dengan sisa budget</p>
+    </div>
+  </div>
+
+  <!-- DAFTAR KEY -->
+  <h2 class="m3-title" style="margin-top:48px">Key saya</h2>
+  {{if .Keys}}
+  <div style="margin-top:16px; display:grid; gap:16px">
+    {{range .Keys}}
+    <div class="m3-card" style="padding:20px">
+      <div class="flex items-center gap-2 flex-wrap">
+        <span class="m3-title-sm">{{.Order.PackageName}}</span>
+        {{if eq .Status "Aktif"}}<span class="m3-chip m3-chip--ok">Aktif</span>
+        {{else if eq .Status "Habis"}}<span class="m3-chip m3-chip--error">Habis</span>
+        {{else if eq .Status "Dicabut"}}<span class="m3-chip m3-chip--error">Dicabut</span>
+        {{else if eq .Status "Key contoh"}}<span class="m3-chip">Key contoh</span>
+        {{else}}<span class="m3-chip m3-chip--error">Tidak bisa dibaca</span>{{end}}
+      </div>
+      <p class="m3-mono" style="margin-top:4px; font-size:12px; line-height:16px; color:var(--m3-on-surface-variant); word-break:break-all">{{.Order.PackageModel}}</p>
+
+      <div class="m3-spec">
+        {{if .HasSpend}}
+        <div class="m3-spec-row">
+          <span class="m3-spec-label">Terpakai</span>
+          <span class="m3-spec-value tnum">${{printf "%.4f" .Spend}}</span>
+        </div>
+        <div class="m3-spec-row">
+          <span class="m3-spec-label">Sisa</span>
+          <span class="m3-spec-value tnum" style="font-weight:500; color:var(--m3-primary)">${{printf "%.2f" .Remaining}}</span>
+        </div>
+        <div class="m3-spec-row">
+          <span class="m3-spec-label">Budget</span>
+          <span class="m3-spec-value tnum">${{printf "%g" .MaxBudget}} hard cap</span>
+        </div>
+        {{else if .IsTest}}
+        <div class="m3-spec-row">
+          <span class="m3-spec-label">Budget</span>
+          <span class="m3-spec-value tnum">${{printf "%g" .MaxBudget}} hard cap (contoh)</span>
+        </div>
+        {{end}}
+        <div class="m3-spec-row">
+          <span class="m3-spec-label">Order</span>
+          <span class="m3-spec-value m3-mono" style="font-size:12px">{{.Order.OrderID}}</span>
+        </div>
+        <div class="m3-spec-row">
+          <span class="m3-spec-label">Dibuat</span>
+          <span class="m3-spec-value">{{formatWIB .Order.CreatedAt}}</span>
+        </div>
+      </div>
+
+      {{if .Revealed}}
+      <div style="margin-top:16px; background:var(--m3-surface-lowest); border:1px solid var(--m3-outline-variant); border-radius:12px; padding:12px 14px">
+        <div class="flex items-center justify-between gap-2">
+          <code id="key-{{.Order.OrderID}}" class="m3-mono" style="font-size:12px; line-height:20px; color:var(--m3-on-surface); word-break:break-all">{{.FullKey}}</code>
+          <button onclick="copyText(document.getElementById('key-{{.Order.OrderID}}').innerText)" class="m3-btn-outlined m3-btn-sm" style="flex-shrink:0">Salin</button>
+        </div>
+      </div>
+      <a href="/dashboard" class="m3-btn-text" style="margin-top:8px">Sembunyikan</a>
+      {{else}}
+      <div style="margin-top:16px; display:flex; align-items:center; gap:12px; flex-wrap:wrap">
+        <code class="m3-mono" style="font-size:12px; line-height:20px; color:var(--m3-on-surface-variant)">{{.Masked}}</code>
+        <form method="POST" action="/dashboard/key/{{.Order.OrderID}}/reveal" style="display:inline">
+          <input type="hidden" name="csrf" value="{{$.CSRFToken}}">
+          <button type="submit" class="m3-btn-outlined m3-btn-sm">Tampilkan</button>
+        </form>
+        {{if and (eq .Status "Aktif") (not .IsTest)}}
+        <form method="POST" action="/dashboard/key/{{.Order.OrderID}}/revoke" style="display:inline" onsubmit="return confirm('Hapus key ini secara permanen? Key yang dihapus tidak bisa dikembalikan dan sisa budget-nya hilang.')">
+          <input type="hidden" name="csrf" value="{{$.CSRFToken}}">
+          <button type="submit" class="m3-btn-text m3-btn-sm" style="color:var(--m3-error)">Hapus key</button>
+        </form>
+        {{end}}
+      </div>
+      {{end}}
+
+      {{if .SpendDays}}
+      <details class="m3-model-details">
+        <summary>Pemakaian 7 hari terakhir<span class="chev">&#9660;</span></summary>
+        <div style="padding-top:12px">
+          <table class="m3-table">
+            <thead><tr><th>Tanggal</th><th>Model</th><th style="text-align:right">Spend</th></tr></thead>
+            <tbody>
+              {{range .SpendDays}}
+              <tr>
+                <td class="tnum">{{.Date}}</td>
+                <td>{{if .Models}}{{range $m, $v := .Models}}<span class="m3-mono" style="font-size:12px">{{$m}}</span><br>{{end}}{{else}}<span style="color:var(--m3-on-surface-variant)">-</span>{{end}}</td>
+                <td class="tnum" style="text-align:right">${{printf "%.4f" .Spend}}</td>
+              </tr>
+              {{end}}
+            </tbody>
+          </table>
+          <p class="m3-caption" style="margin-top:8px">LiteLLM hanya mencatat spend ($), bukan jumlah token — angka token tidak tersedia.</p>
+        </div>
+      </details>
+      {{end}}
+    </div>
+    {{end}}
+  </div>
+  {{else}}
+  <div class="m3-card" style="margin-top:16px; padding:32px 20px; text-align:center">
+    <p class="m3-body-sm" style="color:var(--m3-on-surface-variant)">Belum ada key. Beli paket di <a href="/#models" style="color:var(--m3-primary); text-decoration:none">katalog</a> dengan email ini, key akan muncul di sini.</p>
+  </div>
+  {{end}}
+
+  <!-- RIWAYAT ORDER -->
+  <h2 class="m3-title" style="margin-top:48px">Riwayat order</h2>
+  {{if .Orders}}
+  <div class="m3-card" style="margin-top:16px; overflow-x:auto">
+    <table class="m3-table">
+      <thead><tr><th>Order</th><th>Paket</th><th>Harga</th><th>Tanggal</th><th>Status</th></tr></thead>
+      <tbody>
+        {{range .Orders}}
+        <tr>
+          <td class="m3-mono" style="font-size:12px">{{.OrderID}}</td>
+          <td>{{.PackageName}}</td>
+          <td class="tnum">{{formatIDR .AmountIDR}}</td>
+          <td class="tnum">{{formatWIB .CreatedAt}}</td>
+          <td>
+            {{if eq .Status "paid"}}<span class="m3-chip m3-chip--ok">Lunas</span>
+            {{else if eq .Status "test_paid"}}<span class="m3-chip">Test</span>
+            {{else if eq .Status "pending"}}<span class="m3-chip">Menunggu bayar</span>
+            {{else}}<span class="m3-chip m3-chip--error">Gagal</span>{{end}}
+          </td>
+        </tr>
+        {{end}}
+      </tbody>
+    </table>
+  </div>
+  {{else}}
+  <p class="m3-body-sm" style="margin-top:16px; color:var(--m3-on-surface-variant)">Belum ada order.</p>
+  {{end}}
+</div>
+{{end}}

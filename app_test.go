@@ -29,10 +29,11 @@ type memStore struct {
 	enc      map[string][]byte
 	packages map[int64]*Package
 	pkgSeq   int64
+	users    map[string]*User
 }
 
 func newMemStore() *memStore {
-	m := &memStore{orders: map[string]*Order{}, byPay: map[string]string{}, enc: map[string][]byte{}, packages: map[int64]*Package{}}
+	m := &memStore{orders: map[string]*Order{}, byPay: map[string]string{}, enc: map[string][]byte{}, packages: map[int64]*Package{}, users: map[string]*User{}}
 	// Seed paket contributor (sama seperti migrasi 002).
 	m.pkgSeq = 1
 	m.packages[1] = &Package{
@@ -284,6 +285,41 @@ func (m *memStore) ListOrders(ctx context.Context, limit int) ([]*Order, error) 
 
 func (m *memStore) Ping(ctx context.Context) error { return nil }
 
+// ---------- users (memory) ----------
+
+func (m *memStore) CreateUser(ctx context.Context, email, passwordHash string) (*User, error) {
+	m.mu.Lock()
+	defer m.mu.Unlock()
+	if _, ok := m.users[email]; ok {
+		return nil, ErrEmailTaken
+	}
+	u := &User{ID: int64(len(m.users)) + 1, Email: email, PasswordHash: passwordHash, CreatedAt: time.Now()}
+	m.users[email] = u
+	return u, nil
+}
+
+func (m *memStore) GetUserByEmail(ctx context.Context, email string) (*User, error) {
+	m.mu.Lock()
+	defer m.mu.Unlock()
+	u, ok := m.users[email]
+	if !ok {
+		return nil, ErrUserNotFound
+	}
+	return u, nil
+}
+
+func (m *memStore) ListOrdersByEmail(ctx context.Context, email string, limit int) ([]*Order, error) {
+	m.mu.Lock()
+	defer m.mu.Unlock()
+	var out []*Order
+	for _, o := range m.orders {
+		if o.Email == email {
+			out = append(out, m.clone(o))
+		}
+	}
+	return out, nil
+}
+
 // ---------- helpers ----------
 
 func testEncKey(t *testing.T) []byte {
@@ -311,6 +347,8 @@ func testConfig(mode string) *Config {
 	}
 	key, _ := hex.DecodeString("00112233445566778899aabbccddeeff00112233445566778899aabbccddeeff")
 	cfg.KeyEncryptionKey = key
+	sessKey, _ := hex.DecodeString("ffeeddccbbaa99887766554433221100ffeeddccbbaa99887766554433221100")
+	cfg.SessionSecret = sessKey
 	sum := sha256.Sum256([]byte("vrynet-admin-session:" + cfg.AdminPassword))
 	cfg.AdminSessionSecret = sum[:]
 	return cfg
@@ -1039,5 +1077,306 @@ func TestAdminPackageCreateToggle(t *testing.T) {
 	router.ServeHTTP(rec, req)
 	if !strings.Contains(rec.Body.String(), "Paket tidak ditemukan") {
 		t.Fatal("beli paket nonaktif harus ditolak")
+	}
+}
+
+// ---------- akun pengguna ----------
+
+// llmUserState: status stub LiteLLM untuk test akun/dashboard.
+type llmUserState struct {
+	mu       sync.Mutex
+	deleted  bool
+	delCalls int
+}
+
+func stubLiteLLMUser(t *testing.T, st *llmUserState) *httptest.Server {
+	t.Helper()
+	return httptest.NewServer(http.HandlerFunc(func(w http.ResponseWriter, r *http.Request) {
+		w.Header().Set("Content-Type", "application/json")
+		switch r.URL.Path {
+		case "/key/info":
+			st.mu.Lock()
+			deleted := st.deleted
+			st.mu.Unlock()
+			if deleted || r.Header.Get("Authorization") != "Bearer sk-live-test-key-abc123" {
+				w.WriteHeader(401)
+				_, _ = io.WriteString(w, `{"error":"unauthorized"}`)
+				return
+			}
+			_ = json.NewEncoder(w).Encode(map[string]any{
+				"key_alias": "vrynet-VRY-20261202-TEST", "spend": 1.25, "max_budget": 3.0,
+				"models": []string{"meta/muse-spark-1.3-contributor"},
+			})
+		case "/key/delete":
+			st.mu.Lock()
+			st.deleted = true
+			st.delCalls++
+			st.mu.Unlock()
+			_ = json.NewEncoder(w).Encode(map[string]any{"deleted_keys": []string{"sk-live-test-key-abc123"}})
+		case "/spend/logs":
+			if r.Header.Get("Authorization") != "Bearer sk-test-master" {
+				w.WriteHeader(401)
+				_, _ = io.WriteString(w, `{"error":"unauthorized"}`)
+				return
+			}
+			_ = json.NewEncoder(w).Encode([]map[string]any{
+				{"startTime": "2026-12-02", "spend": 0.75, "models": map[string]any{"meta/muse-spark-1.3-contributor": 0.75}},
+				{"startTime": "2026-12-01", "spend": 0.5, "models": map[string]any{"meta/muse-spark-1.3-contributor": 0.5}},
+			})
+		default:
+			http.NotFound(w, r)
+		}
+	}))
+}
+
+func getCSRF(t *testing.T, app *App, path string) (string, []*http.Cookie) {
+	t.Helper()
+	req := httptest.NewRequest("GET", path, nil)
+	rec := httptest.NewRecorder()
+	buildRouter(app).ServeHTTP(rec, req)
+	if rec.Code != 200 {
+		t.Fatalf("GET %s status %d", path, rec.Code)
+	}
+	var csrf string
+	for _, c := range rec.Result().Cookies() {
+		if c.Name == "vrynet_csrf" {
+			csrf = c.Value
+		}
+	}
+	if csrf == "" {
+		t.Fatal("tidak ada cookie csrf")
+	}
+	return csrf, rec.Result().Cookies()
+}
+
+func postForm(t *testing.T, app *App, path string, form url.Values, cookies []*http.Cookie) *httptest.ResponseRecorder {
+	t.Helper()
+	req := httptest.NewRequest("POST", path, strings.NewReader(form.Encode()))
+	req.Header.Set("Content-Type", "application/x-www-form-urlencoded")
+	for _, c := range cookies {
+		req.AddCookie(c)
+	}
+	rec := httptest.NewRecorder()
+	buildRouter(app).ServeHTTP(rec, req)
+	return rec
+}
+
+func loginUser(t *testing.T, app *App, email, password string) []*http.Cookie {
+	t.Helper()
+	csrf, cookies := getCSRF(t, app, "/masuk")
+	form := url.Values{"email": {email}, "password": {password}, "csrf": {csrf}}
+	rec := postForm(t, app, "/masuk", form, cookies)
+	if rec.Code != 303 {
+		t.Fatalf("login harus 303, dapat %d: %s", rec.Code, truncate(rec.Body.String(), 300))
+	}
+	out := append([]*http.Cookie{}, cookies...)
+	return append(out, rec.Result().Cookies()...)
+}
+
+func seedPaidOrder(t *testing.T, store *memStore, email string) string {
+	t.Helper()
+	ctx := context.Background()
+	o := &Order{OrderID: "VRY-20261202-TEST", Email: email, AmountIDR: 10000, PackageID: 1}
+	if err := store.CreateOrder(ctx, o); err != nil {
+		t.Fatal(err)
+	}
+	if _, _, err := store.MarkPaid(ctx, o.OrderID, "pay-1"); err != nil {
+		t.Fatal(err)
+	}
+	enc, err := encryptKey(testEncKey(t), []byte("sk-live-test-key-abc123"))
+	if err != nil {
+		t.Fatal(err)
+	}
+	if err := store.StoreKey(ctx, o.OrderID, "vrynet-"+o.OrderID, "key-id-1", enc); err != nil {
+		t.Fatal(err)
+	}
+	return o.OrderID
+}
+
+func TestRegisterLogin(t *testing.T) {
+	app, _ := testApp(t, "sandbox")
+	// GET /daftar render + cookie csrf.
+	csrf, cookies := getCSRF(t, app, "/daftar")
+	// Tanpa csrf ditolak.
+	form := url.Values{"email": {"budi@example.com"}, "password": {"rahasia123"}}
+	if rec := postForm(t, app, "/daftar", form, cookies); rec.Code == 303 {
+		t.Fatal("daftar tanpa csrf harus ditolak")
+	}
+	// Password pendek ditolak.
+	form = url.Values{"email": {"budi@example.com"}, "password": {"pendek"}, "csrf": {csrf}}
+	if rec := postForm(t, app, "/daftar", form, cookies); !strings.Contains(rec.Body.String(), "minimal 8 karakter") {
+		t.Fatalf("password pendek harus ditolak, dapat %d", rec.Code)
+	}
+	// Daftar berhasil -> 303 + cookie sesi.
+	form = url.Values{"email": {"budi@example.com"}, "password": {"rahasia123"}, "csrf": {csrf}}
+	rec := postForm(t, app, "/daftar", form, cookies)
+	if rec.Code != 303 || rec.Header().Get("Location") != "/dashboard" {
+		t.Fatalf("daftar harus redirect /dashboard, dapat %d -> %q", rec.Code, rec.Header().Get("Location"))
+	}
+	hasSession := false
+	for _, c := range rec.Result().Cookies() {
+		if c.Name == "vrynet_user" && c.Value != "" {
+			hasSession = true
+		}
+	}
+	if !hasSession {
+		t.Fatal("daftar harus menyetel cookie sesi")
+	}
+	// Email sama daftar lagi -> ditolak.
+	csrf2, cookies2 := getCSRF(t, app, "/daftar")
+	form = url.Values{"email": {"budi@example.com"}, "password": {"rahasia123"}, "csrf": {csrf2}}
+	if rec := postForm(t, app, "/daftar", form, cookies2); !strings.Contains(rec.Body.String(), "sudah terdaftar") {
+		t.Fatalf("email ganda harus ditolak, dapat %d", rec.Code)
+	}
+	// Login password salah -> error generik, jangan bocorkan status email.
+	csrf3, cookies3 := getCSRF(t, app, "/masuk")
+	form = url.Values{"email": {"budi@example.com"}, "password": {"salah1234"}, "csrf": {csrf3}}
+	rec = postForm(t, app, "/masuk", form, cookies3)
+	if rec.Code != 200 || !strings.Contains(rec.Body.String(), "Email atau password salah") {
+		t.Fatalf("login salah harus error generik 200, dapat %d", rec.Code)
+	}
+	// Login email tidak terdaftar -> error generik yang sama.
+	form = url.Values{"email": {"tidakada@example.com"}, "password": {"salah1234"}, "csrf": {csrf3}}
+	rec = postForm(t, app, "/masuk", form, cookies3)
+	if !strings.Contains(rec.Body.String(), "Email atau password salah") {
+		t.Fatal("login email tidak terdaftar harus error generik yang sama")
+	}
+	// Login benar -> 303.
+	cookies = loginUser(t, app, "budi@example.com", "rahasia123")
+	// Dashboard dengan sesi -> 200, tampil email.
+	req := httptest.NewRequest("GET", "/dashboard", nil)
+	for _, c := range cookies {
+		req.AddCookie(c)
+	}
+	rec = httptest.NewRecorder()
+	buildRouter(app).ServeHTTP(rec, req)
+	if rec.Code != 200 || !strings.Contains(rec.Body.String(), "budi@example.com") {
+		t.Fatalf("dashboard login harus 200 + email, dapat %d", rec.Code)
+	}
+	// Logout -> kembali ke / dan sesi hilang.
+	csrf4, _ := getCSRF(t, app, "/")
+	form = url.Values{"csrf": {csrf4}}
+	rec = postForm(t, app, "/keluar", form, cookies)
+	if rec.Code != 303 || rec.Header().Get("Location") != "/" {
+		t.Fatalf("logout harus redirect /, dapat %d", rec.Code)
+	}
+}
+
+func TestDashboardRequiresLogin(t *testing.T) {
+	app, _ := testApp(t, "sandbox")
+	req := httptest.NewRequest("GET", "/dashboard", nil)
+	rec := httptest.NewRecorder()
+	buildRouter(app).ServeHTTP(rec, req)
+	if rec.Code != 303 || !strings.HasPrefix(rec.Header().Get("Location"), "/masuk") {
+		t.Fatalf("dashboard tanpa login harus redirect /masuk, dapat %d -> %q", rec.Code, rec.Header().Get("Location"))
+	}
+}
+
+func TestDashboardShowsKey(t *testing.T) {
+	app, store := testApp(t, "sandbox")
+	st := &llmUserState{}
+	ll := stubLiteLLMUser(t, st)
+	defer ll.Close()
+	app.litellm = newLiteLLMClient(ll.URL, "sk-test-master")
+	seedPaidOrder(t, store, "budi@example.com")
+	// Daftar + login, lalu buka dashboard.
+	csrf, cookies := getCSRF(t, app, "/daftar")
+	form := url.Values{"email": {"budi@example.com"}, "password": {"rahasia123"}, "csrf": {csrf}}
+	if rec := postForm(t, app, "/daftar", form, cookies); rec.Code != 303 {
+		t.Fatalf("daftar harus 303, dapat %d", rec.Code)
+	}
+	cookies = loginUser(t, app, "budi@example.com", "rahasia123")
+	req := httptest.NewRequest("GET", "/dashboard", nil)
+	for _, c := range cookies {
+		req.AddCookie(c)
+	}
+	rec := httptest.NewRecorder()
+	buildRouter(app).ServeHTTP(rec, req)
+	if rec.Code != 200 {
+		t.Fatalf("dashboard status %d", rec.Code)
+	}
+	body := rec.Body.String()
+	// Key tampil MASKED, nilai penuh tidak boleh bocor.
+	if !strings.Contains(body, "sk-live...c123") {
+		t.Fatal("dashboard harus menampilkan key ter-masking")
+	}
+	if strings.Contains(body, "sk-live-test-key-abc123") {
+		t.Fatal("dashboard TIDAK BOLEH membocorkan nilai key penuh")
+	}
+	// Spend dari stub /key/info: 1.25 terpakai, sisa 1.75, status Aktif.
+	for _, want := range []string{"Aktif", "1.75", "1.25", "Muse Spark 1.3 Contributor", "0.5000", "VRY-20261202-TEST"} {
+		if !strings.Contains(body, want) {
+			t.Fatalf("dashboard tidak mengandung %q", want)
+		}
+	}
+	// Reveal: POST tampilkan key penuh (login + milik sendiri).
+	// Ambil csrf dari cookie yang sudah ada (cookie csrf sama).
+	var csrfVal string
+	for _, c := range cookies {
+		if c.Name == "vrynet_csrf" {
+			csrfVal = c.Value
+		}
+	}
+	form = url.Values{"csrf": {csrfVal}}
+	rec = postForm(t, app, "/dashboard/key/VRY-20261202-TEST/reveal", form, cookies)
+	if rec.Code != 200 || !strings.Contains(rec.Body.String(), "sk-live-test-key-abc123") {
+		t.Fatalf("reveal harus menampilkan key penuh, dapat %d", rec.Code)
+	}
+}
+
+func TestDashboardRevokeKey(t *testing.T) {
+	app, store := testApp(t, "sandbox")
+	st := &llmUserState{}
+	ll := stubLiteLLMUser(t, st)
+	defer ll.Close()
+	app.litellm = newLiteLLMClient(ll.URL, "sk-test-master")
+	seedPaidOrder(t, store, "budi@example.com")
+	csrf, cookies := getCSRF(t, app, "/daftar")
+	form := url.Values{"email": {"budi@example.com"}, "password": {"rahasia123"}, "csrf": {csrf}}
+	if rec := postForm(t, app, "/daftar", form, cookies); rec.Code != 303 {
+		t.Fatalf("daftar harus 303, dapat %d", rec.Code)
+	}
+	cookies = loginUser(t, app, "budi@example.com", "rahasia123")
+	var csrfVal string
+	for _, c := range cookies {
+		if c.Name == "vrynet_csrf" {
+			csrfVal = c.Value
+		}
+	}
+	form = url.Values{"csrf": {csrfVal}}
+	rec := postForm(t, app, "/dashboard/key/VRY-20261202-TEST/revoke", form, cookies)
+	if rec.Code != 303 {
+		t.Fatalf("revoke harus redirect 303, dapat %d: %s", rec.Code, truncate(rec.Body.String(), 200))
+	}
+	if st.delCalls != 1 {
+		t.Fatalf("LiteLLM /key/delete harus dipanggil 1x, dipanggil %d", st.delCalls)
+	}
+	// Setelah revoke, dashboard menampilkan status Dicabut.
+	req := httptest.NewRequest("GET", "/dashboard", nil)
+	for _, c := range cookies {
+		req.AddCookie(c)
+	}
+	rec = httptest.NewRecorder()
+	buildRouter(app).ServeHTTP(rec, req)
+	if !strings.Contains(rec.Body.String(), "Dicabut") {
+		t.Fatal("key yang dicabut harus tampil sebagai Dicabut")
+	}
+	// Revoke order milik orang lain ditolak (tidak memanggil delete lagi).
+	csrf2, cookies2 := getCSRF(t, app, "/daftar")
+	form = url.Values{"email": {"ani@example.com"}, "password": {"rahasia123"}, "csrf": {csrf2}}
+	if rec := postForm(t, app, "/daftar", form, cookies2); rec.Code != 303 {
+		t.Fatalf("daftar kedua harus 303, dapat %d", rec.Code)
+	}
+	cookies2 = loginUser(t, app, "ani@example.com", "rahasia123")
+	var csrfVal2 string
+	for _, c := range cookies2 {
+		if c.Name == "vrynet_csrf" {
+			csrfVal2 = c.Value
+		}
+	}
+	form = url.Values{"csrf": {csrfVal2}}
+	rec = postForm(t, app, "/dashboard/key/VRY-20261202-TEST/revoke", form, cookies2)
+	if rec.Code != 303 || st.delCalls != 1 {
+		t.Fatalf("revoke milik orang lain harus ditolak tanpa delete, delCalls=%d", st.delCalls)
 	}
 }

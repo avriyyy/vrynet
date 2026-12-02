@@ -132,6 +132,27 @@ home (hero + katalog + cara pakai + FAQ + tentang), sukses (tampil key +
 salin + contoh pakai), cek, batal, paycode, error, admin, admin_login,
 syarat, privasi, kontak. Semua memakai layout dan token yang sama.
 
+## Akun pengguna (ala OpenRouter)
+
+- Daftar/masuk: email + password (bcrypt, min 8 karakter). Login Google
+  ditunda, jangan dibangun. Sesi: cookie HttpOnly + Secure + SameSite=Lax,
+  nilai = email + "." + HMAC(SESSION_SECRET, email), 30 hari. Error login
+  generik ("Email atau password salah.").
+- Beli tanpa login tetap bisa (email saja). Order/key dikaitkan ke akun
+  BERDASARKAN EMAIL: setelah daftar/masuk dengan email yang sama, riwayat
+  order + key otomatis muncul di dashboard.
+- Nav header: belum login tampil "Masuk"; sudah login tampil "Dashboard" +
+  email + "Keluar" (POST).
+- Dashboard: 3 kartu ringkasan (sisa kredit, terpakai, key aktif), daftar
+  key (model, budget, terpakai, sisa, status, tanggal; nilai key MASKED,
+  tombol Tampilkan/Salin), pemakaian harian dari LiteLLM /spend/logs
+  (spend $ per model — LiteLLM TIDAK memberi angka token, jangan mengarang),
+  riwayat order (paket, harga, tanggal, status), hapus key (revoke
+  /key/delete, konfirmasi dulu).
+- Form auth memakai token CSRF double-submit (cookie + field tersembunyi).
+- Kata sandi, secret sesi, master key, dan nilai key pembeli tidak pernah
+  di-log atau di-print. Key penuh hanya tampil setelah login + POST reveal.
+
 ## Batasan
 
 - Jangan ubah logika backend, route, perilaku sandbox, pool $99, env,

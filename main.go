@@ -129,7 +129,7 @@ func (a *App) adminAuthed(r *http.Request) bool {
 	return subtle.ConstantTimeCompare([]byte(c.Value), []byte(want)) == 1
 }
 
-func (a *App) renderPage(w http.ResponseWriter, page string, data map[string]any) {
+func (a *App) renderPage(w http.ResponseWriter, r *http.Request, page string, data map[string]any) {
 	tmpl, ok := a.pages[page]
 	if !ok {
 		http.Error(w, "Halaman tidak ditemukan.", http.StatusInternalServerError)
@@ -143,6 +143,10 @@ func (a *App) renderPage(w http.ResponseWriter, page string, data map[string]any
 	data["PaymentsEnabled"] = a.cfg.PaymentsEnabled()
 	data["BaseURL"] = a.cfg.BaseURL
 	data["LiteLLMURL"] = a.cfg.LiteLLMBaseURL
+	if u := a.currentUser(r); u != nil {
+		data["CurrentUserEmail"] = u.Email
+	}
+	data["CSRFToken"] = a.csrfToken(w, r)
 	w.Header().Set("Content-Type", "text/html; charset=utf-8")
 	if err := tmpl.ExecuteTemplate(w, "layout", data); err != nil {
 		log.Printf("render %s gagal: %v", page, err)
@@ -217,7 +221,7 @@ func loadPageTemplates(wib *time.Location) (map[string]*template.Template, error
 		},
 		"mul": func(a, b int) int { return a * b },
 	}
-	pages := []string{"home", "success", "check", "admin_login", "admin", "error", "cancelled", "paycode", "syarat", "privasi", "kontak"}
+	pages := []string{"home", "success", "check", "admin_login", "admin", "error", "cancelled", "paycode", "syarat", "privasi", "kontak", "register", "login", "dashboard"}
 	pageTmpls := make(map[string]*template.Template, len(pages))
 	for _, p := range pages {
 		t, err := template.New("").Funcs(funcMap).ParseFS(templatesFS,
@@ -270,14 +274,22 @@ func buildRouter(app *App) http.Handler {
 	r.Post("/sukses", app.handleSuccess)
 	r.Get("/batal", app.handleCancel)
 	r.Get("/cek", app.handleCheckPage)
+	r.Get("/daftar", app.handleRegisterPage)
+	r.Post("/daftar", app.handleRegister)
+	r.Get("/masuk", app.handleLoginPage)
+	r.Post("/masuk", app.handleLogin)
+	r.Post("/keluar", app.handleLogout)
+	r.Get("/dashboard", app.handleDashboard)
+	r.Post("/dashboard/key/{orderID}/reveal", app.handleDashboardRevealKey)
+	r.Post("/dashboard/key/{orderID}/revoke", app.handleDashboardRevokeKey)
 	r.Get("/syarat-ketentuan", func(w http.ResponseWriter, req *http.Request) {
-		app.renderPage(w, "syarat", map[string]any{"Title": "Syarat & Ketentuan - Vrynet"})
+		app.renderPage(w, req, "syarat", map[string]any{"Title": "Syarat & Ketentuan - Vrynet"})
 	})
 	r.Get("/privasi", func(w http.ResponseWriter, req *http.Request) {
-		app.renderPage(w, "privasi", map[string]any{"Title": "Kebijakan Privasi - Vrynet"})
+		app.renderPage(w, req, "privasi", map[string]any{"Title": "Kebijakan Privasi - Vrynet"})
 	})
 	r.Get("/kontak", func(w http.ResponseWriter, req *http.Request) {
-		app.renderPage(w, "kontak", map[string]any{"Title": "Kontak - Vrynet"})
+		app.renderPage(w, req, "kontak", map[string]any{"Title": "Kontak - Vrynet"})
 	})
 	r.Post("/api/keyinfo", app.handleKeyInfo)
 	r.Get("/api/order/{id}", app.handleOrderAPI)

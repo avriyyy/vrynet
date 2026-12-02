@@ -1,0 +1,25 @@
+{{define "content"}}
+<div class="m3-wrap" style="max-width:400px; padding-top:56px; padding-bottom:16px">
+  <div class="m3-card" style="padding:32px">
+    <h1 class="m3-headline-sm">Masuk</h1>
+    <p class="m3-body-sm" style="margin-top:8px; color:var(--m3-on-surface-variant)">Masuk untuk melihat key, sisa kredit, dan riwayat order kamu.</p>
+    {{if .Error}}
+    <div role="alert" style="margin-top:16px; border:1px solid rgba(255,180,171,0.4); background:rgba(147,0,10,0.25); border-radius:12px; padding:12px 16px; font-size:14px; line-height:20px; color:var(--m3-error)">{{.Error}}</div>
+    {{end}}
+    <form method="POST" action="/masuk" style="margin-top:20px">
+      <input type="hidden" name="csrf" value="{{.CSRFToken}}">
+      {{if .Next}}<input type="hidden" name="next" value="{{.Next}}">{{end}}
+      <div class="m3-field">
+        <input id="email" name="email" type="email" required autocomplete="email" placeholder=" " value="{{if .Email}}{{.Email}}{{end}}">
+        <label for="email">Email</label>
+      </div>
+      <div class="m3-field" style="margin-top:16px">
+        <input id="password" name="password" type="password" required autocomplete="current-password" placeholder=" ">
+        <label for="password">Password</label>
+      </div>
+      <button class="m3-btn-filled" style="width:100%; margin-top:20px; height:48px">Masuk</button>
+    </form>
+    <p class="m3-body-sm" style="margin-top:16px; text-align:center; color:var(--m3-on-surface-variant)">Belum punya akun? <a href="/daftar" style="color:var(--m3-primary); text-decoration:none">Daftar</a></p>
+  </div>
+</div>
+{{end}}

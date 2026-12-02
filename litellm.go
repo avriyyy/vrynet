@@ -7,6 +7,7 @@ import (
 	"fmt"
 	"io"
 	"net/http"
+	"net/url"
 	"time"
 )
 
@@ -151,4 +152,88 @@ func truncate(s string, n int) string {
 		return s[:n]
 	}
 	return s
+}
+
+// DeleteKey menghapus key di LiteLLM (revoke oleh pemilik key).
+// Dipanggil dengan master key; key yang dihapus tidak bisa dikembalikan.
+func (c *LiteLLMClient) DeleteKey(ctx context.Context, keyValue string) error {
+	if c.masterKey == "" {
+		return fmt.Errorf("LITELLM_MASTER_KEY belum diisi")
+	}
+	body, _ := json.Marshal(map[string]any{"keys": []string{keyValue}})
+	req, err := http.NewRequestWithContext(ctx, "POST", c.baseURL+"/key/delete", bytes.NewReader(body))
+	if err != nil {
+		return err
+	}
+	req.Header.Set("Authorization", "Bearer "+c.masterKey)
+	req.Header.Set("Content-Type", "application/json")
+	resp, err := c.http.Do(req)
+	if err != nil {
+		return err
+	}
+	defer resp.Body.Close()
+	_, _ = io.ReadAll(io.LimitReader(resp.Body, 1<<20))
+	if resp.StatusCode >= 300 {
+		return fmt.Errorf("litellm /key/delete HTTP %d", resp.StatusCode)
+	}
+	return nil
+}
+
+// SpendDay adalah agregat pemakaian satu hari dari LiteLLM /spend/logs:
+// spend ($) dan rincian spend per model. Endpoint ini TIDAK mengembalikan
+// jumlah token atau jumlah request — jangan mengarang angka itu.
+type SpendDay struct {
+	Date   string
+	Spend  float64
+	Models map[string]float64
+}
+
+// SpendLogsFor mengambil agregat spend harian untuk satu key (days hari
+// terakhir, termasuk hari ini). Gagal dibaca = error, pemanggil boleh
+// mengabaikan dan hanya menampilkan spend dari /key/info.
+func (c *LiteLLMClient) SpendLogsFor(ctx context.Context, keyValue string, days int) ([]SpendDay, error) {
+	if c.masterKey == "" {
+		return nil, fmt.Errorf("LITELLM_MASTER_KEY belum diisi")
+	}
+	if days < 1 {
+		days = 7
+	}
+	end := time.Now()
+	start := end.AddDate(0, 0, -(days - 1))
+	q := fmt.Sprintf("api_key=%s&start_date=%s&end_date=%s",
+		url.QueryEscape(keyValue),
+		start.Format("2006-01-02"), end.Format("2006-01-02"))
+	req, err := http.NewRequestWithContext(ctx, "GET", c.baseURL+"/spend/logs?"+q, nil)
+	if err != nil {
+		return nil, err
+	}
+	req.Header.Set("Authorization", "Bearer "+c.masterKey)
+	resp, err := c.http.Do(req)
+	if err != nil {
+		return nil, err
+	}
+	defer resp.Body.Close()
+	raw, _ := io.ReadAll(io.LimitReader(resp.Body, 1<<20))
+	if resp.StatusCode >= 300 {
+		return nil, fmt.Errorf("litellm /spend/logs HTTP %d", resp.StatusCode)
+	}
+	var rows []map[string]any
+	if err := json.Unmarshal(raw, &rows); err != nil {
+		return nil, fmt.Errorf("respons litellm tidak bisa dibaca")
+	}
+	out := make([]SpendDay, 0, len(rows))
+	for _, row := range rows {
+		d := SpendDay{Models: map[string]float64{}}
+		if s, ok := row["startTime"].(string); ok {
+			d.Date = s
+		}
+		d.Spend = toFloat(row["spend"])
+		if mm, ok := row["models"].(map[string]any); ok {
+			for k, v := range mm {
+				d.Models[k] = toFloat(v)
+			}
+		}
+		out = append(out, d)
+	}
+	return out, nil
 }

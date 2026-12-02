@@ -26,6 +26,7 @@ type Config struct {
 	AdminPassword      string
 	KeyEncryptionKey   []byte // 32 byte, dari KEY_ENCRYPTION_KEY hex
 	AdminSessionSecret []byte
+	SessionSecret      []byte // 32 byte, dari SESSION_SECRET hex (sesi akun pengguna)
 }
 
 func getenv(key, def string) string {
@@ -61,6 +62,16 @@ func loadConfig() (*Config, error) {
 		return nil, fmt.Errorf("KEY_ENCRYPTION_KEY harus 32-byte hex")
 	}
 	c.KeyEncryptionKey = key
+
+	sessHex := os.Getenv("SESSION_SECRET")
+	if sessHex == "" {
+		return nil, fmt.Errorf("SESSION_SECRET wajib diisi (32-byte hex)")
+	}
+	sessKey, err := hex.DecodeString(sessHex)
+	if err != nil || len(sessKey) != 32 {
+		return nil, fmt.Errorf("SESSION_SECRET harus 32-byte hex")
+	}
+	c.SessionSecret = sessKey
 
 	// Mode pembayaran: env PAYMENT_MODE menang; kalau kosong, turunkan dari
 	// SUMOPOD_BASE_URL (mengandung "sandbox" -> sandbox, selain itu live).

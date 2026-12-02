@@ -4,6 +4,7 @@ import (
 	"context"
 	_ "embed"
 	"errors"
+	"strings"
 	"time"
 
 	"github.com/jackc/pgx/v5/pgxpool"
@@ -14,6 +15,17 @@ var migrationSQL string
 
 //go:embed migrations/002_packages.sql
 var migrationPackagesSQL string
+
+//go:embed migrations/003_users.sql
+var migrationUsersSQL string
+
+// User adalah akun pembeli (email + password).
+type User struct {
+	ID           int64
+	Email        string
+	PasswordHash string
+	CreatedAt    time.Time
+}
 
 // Package adalah satu paket kredit untuk satu model AI.
 // Harga, budget, limit, dan pool diambil dari sini, bukan konstanta di kode.
@@ -91,11 +103,17 @@ type Store interface {
 	GetPackageBySlug(ctx context.Context, slug string) (*Package, error)
 	CreatePackage(ctx context.Context, p *Package) error
 	SetPackageActive(ctx context.Context, id int64, active bool) error
+	// Akun pengguna.
+	CreateUser(ctx context.Context, email, passwordHash string) (*User, error)
+	GetUserByEmail(ctx context.Context, email string) (*User, error)
+	ListOrdersByEmail(ctx context.Context, email string, limit int) ([]*Order, error)
 	Ping(ctx context.Context) error
 }
 
 var ErrOrderNotFound = errors.New("order tidak ditemukan")
 var ErrPackageNotFound = errors.New("paket tidak ditemukan")
+var ErrUserNotFound = errors.New("pengguna tidak ditemukan")
+var ErrEmailTaken = errors.New("email sudah terdaftar")
 
 type pgStore struct {
 	pool *pgxpool.Pool
@@ -110,7 +128,7 @@ func newPGStore(ctx context.Context, databaseURL string) (*pgStore, error) {
 		pool.Close()
 		return nil, err
 	}
-	for _, m := range []string{migrationSQL, migrationPackagesSQL} {
+	for _, m := range []string{migrationSQL, migrationPackagesSQL, migrationUsersSQL} {
 		if _, err := pool.Exec(ctx, m); err != nil {
 			pool.Close()
 			return nil, err
@@ -397,4 +415,54 @@ func (s *pgStore) SetPackageActive(ctx context.Context, id int64, active bool) e
 		return ErrPackageNotFound
 	}
 	return nil
+}
+
+// ---------- users ----------
+
+func (s *pgStore) CreateUser(ctx context.Context, email, passwordHash string) (*User, error) {
+	u := &User{Email: email, PasswordHash: passwordHash}
+	err := s.pool.QueryRow(ctx,
+		`INSERT INTO users (email, password_hash) VALUES ($1, $2)
+		 RETURNING id, created_at`, email, passwordHash).Scan(&u.ID, &u.CreatedAt)
+	if err != nil {
+		// 23505 = unique_violation (email sudah terdaftar).
+		if strings.Contains(err.Error(), "23505") || strings.Contains(err.Error(), "duplicate key") {
+			return nil, ErrEmailTaken
+		}
+		return nil, err
+	}
+	return u, nil
+}
+
+func (s *pgStore) GetUserByEmail(ctx context.Context, email string) (*User, error) {
+	u := &User{}
+	err := s.pool.QueryRow(ctx,
+		`SELECT id, email, password_hash, created_at FROM users WHERE email = $1`, email).
+		Scan(&u.ID, &u.Email, &u.PasswordHash, &u.CreatedAt)
+	if err != nil {
+		if err.Error() == "no rows in result set" {
+			return nil, ErrUserNotFound
+		}
+		return nil, err
+	}
+	return u, nil
+}
+
+func (s *pgStore) ListOrdersByEmail(ctx context.Context, email string, limit int) ([]*Order, error) {
+	rows, err := s.pool.Query(ctx,
+		`SELECT `+orderCols+` `+orderFrom+` WHERE o.email = $1 ORDER BY o.created_at DESC LIMIT $2`,
+		email, limit)
+	if err != nil {
+		return nil, err
+	}
+	defer rows.Close()
+	var out []*Order
+	for rows.Next() {
+		o, err := scanOrder(rows)
+		if err != nil {
+			return nil, err
+		}
+		out = append(out, o)
+	}
+	return out, rows.Err()
 }
