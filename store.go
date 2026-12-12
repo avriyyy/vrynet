@@ -19,6 +19,9 @@ var migrationPackagesSQL string
 //go:embed migrations/003_users.sql
 var migrationUsersSQL string
 
+//go:embed migrations/004_stop_contributor.sql
+var migrationStopContributorSQL string
+
 // User adalah akun pembeli (email + password).
 type User struct {
 	ID           int64
@@ -128,7 +131,7 @@ func newPGStore(ctx context.Context, databaseURL string) (*pgStore, error) {
 		pool.Close()
 		return nil, err
 	}
-	for _, m := range []string{migrationSQL, migrationPackagesSQL, migrationUsersSQL} {
+	for _, m := range []string{migrationSQL, migrationPackagesSQL, migrationUsersSQL, migrationStopContributorSQL} {
 		if _, err := pool.Exec(ctx, m); err != nil {
 			pool.Close()
 			return nil, err

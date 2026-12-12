@@ -4,8 +4,11 @@ Website jualan kredit API AI lewat LiteLLM proxy. Satu endpoint
 OpenAI-compatible, banyak model — tiap model dijual sebagai **paket**
 (Rp sekali bayar = $ budget, hard cap, tanpa reset).
 
-- Paket aktif saat ini: `meta/muse-spark-1.3-contributor` — Rp10.000 = $3,
-  60 RPM / 100.000 TPM, pool max $99 (33 paket).
+- Paket Spark Contributor DIHENTIKAN (Meta menghapus model contributor
+  16 Des 2026 23:00 WIB; migrasi `004_stop_contributor.sql` menonaktifkannya
+  tiap boot). Paket pengganti `meta/muse-ember-1.1` — Rp10.000 = $3,
+  60 RPM / 500.000 TPM, pool max $99 (33 paket) — ter-seed NONAKTIF;
+  aktifkan manual lewat `/admin` setelah pembayaran live siap.
 - Model baru tinggal ditambah lewat `/admin` (form tambah paket) — tanpa ubah kode.
 - Pembayaran: SumoPod Managed Payment (QRIS).
 - Stack: Go (Chi + pgx), html/template server-side, TailwindCSS via CDN.
